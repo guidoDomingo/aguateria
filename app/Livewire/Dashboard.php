@@ -20,6 +20,11 @@ class Dashboard extends Component
 
     public function mount()
     {
+        if (Auth::user()?->isSuperAdmin()) {
+            $this->redirectRoute('super.limpieza-datos');
+            return;
+        }
+
         $this->cargarEstadisticas();
     }
 

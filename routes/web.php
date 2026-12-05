@@ -203,12 +203,18 @@ Route::middleware(['auth'])->group(function () {
     
     // Super Admin (solo para super admin)
     Route::middleware(['super.admin'])->group(function () {
+        Route::get('/super/asignar-empresa', \App\Livewire\Super\AsignarEmpresa::class)
+            ->name('super.asignar-empresa');
         Route::get('/super/limpieza-datos', \App\Livewire\Super\LimpiezaDatos::class)
             ->name('super.limpieza-datos');
         Route::get('/super/empresas', function() {
             return view('coming-soon', ['module' => 'Gestión de Empresas']);
         })->name('super.empresas');
     });
+
+    Route::get('/usuarios/asignar-empresa', \App\Livewire\Super\AsignarEmpresa::class)
+        ->middleware(['admin'])
+        ->name('usuarios.asignar-empresa');
 });
 
 require __DIR__.'/auth.php';
