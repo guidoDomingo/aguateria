@@ -118,6 +118,9 @@
     <x-nav-link href="{{ route('super.empresas') }}" :active="request()->routeIs('super.*')">
         <i class="fas fa-globe w-5 h-5 mr-3"></i> Gestión Empresas
     </x-nav-link>
+    <x-nav-link href="{{ route('super.limpieza-datos') }}" :active="request()->routeIs('super.limpieza-datos')">
+        <i class="fas fa-broom w-5 h-5 mr-3"></i> Limpiar datos
+    </x-nav-link>
     @endif
 
 </nav>

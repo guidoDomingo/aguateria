@@ -203,6 +203,8 @@ Route::middleware(['auth'])->group(function () {
     
     // Super Admin (solo para super admin)
     Route::middleware(['super.admin'])->group(function () {
+        Route::get('/super/limpieza-datos', \App\Livewire\Super\LimpiezaDatos::class)
+            ->name('super.limpieza-datos');
         Route::get('/super/empresas', function() {
             return view('coming-soon', ['module' => 'Gestión de Empresas']);
         })->name('super.empresas');
