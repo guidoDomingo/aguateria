@@ -107,6 +107,9 @@
     <x-nav-link href="{{ route('empresa.configuracion') }}" :active="request()->routeIs('empresa.*')">
         <i class="fas fa-building w-5 h-5 mr-3"></i> Mi Empresa
     </x-nav-link>
+    <x-nav-link href="{{ route('finanzas.movimientos') }}" :active="request()->routeIs('finanzas.*')">
+        <i class="fas fa-chart-line w-5 h-5 mr-3"></i> Ingresos y egresos
+    </x-nav-link>
     <x-nav-link href="{{ route('usuarios.asignar-empresa') }}" :active="request()->routeIs('usuarios.asignar-empresa')">
         <i class="fas fa-user-tag w-5 h-5 mr-3"></i> Asignar empresa
     </x-nav-link>

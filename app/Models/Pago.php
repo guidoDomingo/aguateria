@@ -71,6 +71,11 @@ class Pago extends Model
             ->latest('id');
     }
 
+    public function movimientoFinanciero()
+    {
+        return $this->hasOne(MovimientoFinanciero::class, 'pago_id');
+    }
+
     // Scopes
     public function scopeConfirmados($query)
     {
@@ -105,6 +110,7 @@ class Pago extends Model
         $this->estado = 'anulado';
         $this->observaciones = $motivo;
         $this->save();
+        $this->movimientoFinanciero?->update(['estado' => 'anulado']);
 
         // Revertir el pago en la factura si existe
         if ($this->factura) {

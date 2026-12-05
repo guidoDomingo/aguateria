@@ -6,6 +6,7 @@ use App\Models\Pago;
 use App\Models\Factura;
 use App\Models\Cliente;
 use App\Models\Recibo;
+use App\Models\MovimientoFinanciero;
 use App\Repositories\PagoRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +36,7 @@ class PagoService
 
             // Crear el pago
             $pago = $this->pagoRepository->create($datos);
+            $this->registrarIngresoFinanciero($pago);
 
             // Si hay factura asociada, aplicar el pago
             if (!empty($datos['factura_id'])) {
@@ -128,6 +130,8 @@ class PagoService
                         'user_id'             => $userId,
                     ]);
 
+                    $this->registrarIngresoFinanciero($pago);
+
                     $this->aplicarPagoAFactura($pago, $factura);
                     $this->generarRecibo($pago);
 
@@ -162,6 +166,25 @@ class PagoService
                 'error' => $e->getMessage()
             ];
         }
+    }
+
+    private function registrarIngresoFinanciero(Pago $pago): void
+    {
+        MovimientoFinanciero::firstOrCreate(
+            ['pago_id' => $pago->id],
+            [
+                'empresa_id' => $pago->empresa_id,
+                'user_id' => $pago->user_id,
+                'metodo_pago_id' => $pago->metodo_pago_id,
+                'tipo' => 'ingreso',
+                'categoria' => 'Pago de cliente',
+                'monto' => $pago->monto_pagado,
+                'fecha' => $pago->fecha_pago,
+                'referencia' => $pago->numero_recibo,
+                'descripcion' => $pago->observaciones,
+                'estado' => $pago->estado === 'confirmado' ? 'confirmado' : 'anulado',
+            ]
+        );
     }
 
     /**

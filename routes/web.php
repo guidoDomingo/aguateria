@@ -103,6 +103,11 @@ Route::middleware(['auth'])->group(function () {
     
     Route::get('/pagos/create', \App\Livewire\Pagos\PagoForm::class)
         ->name('pagos.create');
+
+    // Finanzas
+    Route::get('/finanzas/movimientos', \App\Livewire\Finanzas\MovimientoIndex::class)
+        ->middleware(['admin'])
+        ->name('finanzas.movimientos');
     
     // Recibos
     Route::get('/recibos/{recibo}/pdf', [\App\Http\Controllers\ReciboController::class, 'generarPdf'])
