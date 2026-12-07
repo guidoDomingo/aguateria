@@ -53,7 +53,7 @@ class FacturacionService
                     // Excluye anuladas y consolidadas (estas últimas ya fueron absorbidas por otras facturas)
                     $facturaExistente = Factura::where('cliente_id', $cliente->id)
                                               ->where('periodo_id', $periodo->id)
-                                              ->whereNotIn('estado', ['anulado', 'consolidado'])
+                                              ->where('estado', '!=', 'anulado')
                                               ->first();
 
                     // Verificar si el cliente tiene facturas pagadas en períodos posteriores

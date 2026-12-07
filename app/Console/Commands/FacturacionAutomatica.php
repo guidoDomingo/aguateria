@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Services\PeriodoFacturacionService;
+use App\Services\FacturacionService;
 use App\Models\Empresa;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -29,14 +30,16 @@ class FacturacionAutomatica extends Command
     protected $description = 'Procesa la facturación automática mensual para todas las empresas o una específica';
 
     protected $periodoService;
+    protected $facturacionService;
 
     /**
      * Create a new command instance.
      */
-    public function __construct(PeriodoFacturacionService $periodoService)
+    public function __construct(PeriodoFacturacionService $periodoService, FacturacionService $facturacionService)
     {
         parent::__construct();
         $this->periodoService = $periodoService;
+        $this->facturacionService = $facturacionService;
     }
 
     /**
@@ -205,9 +208,9 @@ class FacturacionAutomatica extends Command
         }
         
         // Crear período si no existe
-        $resultadoPeriodo = $this->periodoService->crearPeriodo($empresa->id, $año, $mes);
+        $resultadoFacturacion = $this->facturacionService->generarFacturasMensuales($año, $mes, $empresa->id);
         
-        if (!$resultadoPeriodo['success']) {
+        /* if (!$resultadoPeriodo['success']) {
             // Si ya existe, buscar el período
             $periodo = \App\Models\PeriodoFacturacion::where('empresa_id', $empresa->id)
                 ->where('año', $año)
@@ -225,13 +228,13 @@ class FacturacionAutomatica extends Command
         }
         
         // Procesar facturación masiva
-        $resultadoFacturacion = $this->periodoService->procesarFacturacionMasiva($periodo->id);
+        $resultadoFacturacion = $this->periodoService->procesarFacturacionMasiva($periodo->id); */
         
         return [
             'success' => $resultadoFacturacion['success'],
             'message' => $resultadoFacturacion['message'],
-            'facturas_generadas' => $resultadoFacturacion['estadisticas']['facturas_generadas'] ?? 0,
-            'monto_total' => $resultadoFacturacion['estadisticas']['monto_total'] ?? 0,
+            'facturas_generadas' => $resultadoFacturacion['facturas_generadas'] ?? 0,
+            'monto_total' => $resultadoFacturacion['monto_total'] ?? 0,
             'errores' => $resultadoFacturacion['errores'] ?? []
         ];
     }

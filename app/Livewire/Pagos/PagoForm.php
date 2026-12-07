@@ -283,6 +283,7 @@ class PagoForm extends Component
     public function render()
     {
         $empresaId = Auth::user()->empresa_id;
+        $this->crearMetodosPredeterminadosSiFaltan($empresaId);
 
         $clientes = Cliente::where('empresa_id', $empresaId)
             ->where('estado', '!=', 'retirado')
@@ -307,5 +308,14 @@ class PagoForm extends Component
             'cobradores'         => $cobradores,
             'cliente'            => $clienteSeleccionado,
         ]);
+    }
+
+    private function crearMetodosPredeterminadosSiFaltan(?int $empresaId): void
+    {
+        if (!$empresaId || MetodoPago::where('empresa_id', $empresaId)->exists()) return;
+
+        foreach ([['EFE', 'Efectivo'], ['TRA', 'Transferencia'], ['QR', 'QR'], ['TAR', 'Tarjeta']] as $orden => [$codigo, $nombre]) {
+            MetodoPago::create(['empresa_id' => $empresaId, 'codigo' => $codigo, 'nombre' => $nombre, 'estado' => 'activo', 'orden' => $orden]);
+        }
     }
 }
