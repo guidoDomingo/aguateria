@@ -77,7 +77,8 @@
                                 <label for="cliente_id" class="block text-sm font-medium text-gray-700 mb-2">
                                     Cliente *
                                 </label>
-                                <select wire:model.live="cliente_id" 
+                                <div wire:ignore>
+                                <select id="cliente_id_select" 
                                         id="cliente_id" 
                                         class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500 @error('cliente_id') border-red-300 focus:border-red-500 focus:ring-red-500 @enderror">
                                     <option value="">Selecciona un cliente...</option>
@@ -87,6 +88,7 @@
                                         </option>
                                     @endforeach
                                 </select>
+                                </div>
                                 @error('cliente_id')
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                 @enderror

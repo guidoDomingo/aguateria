@@ -13,6 +13,7 @@
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -158,4 +159,21 @@
 
     @stack('scripts')
 </body>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    function iniciarSelectCliente() {
+        const select = $('#cliente_id_select');
+        if (!select.length) return;
+        if (select.hasClass('select2-hidden-accessible')) select.select2('destroy');
+        select.select2({ width: '100%', placeholder: 'Buscar cliente por nombre, cédula o código...', allowClear: true });
+        select.off('change.selectCliente').on('change.selectCliente', function () {
+            const root = this.closest('[wire\\:id]');
+            if (root && window.Livewire) Livewire.find(root.getAttribute('wire:id')).$wire.set('cliente_id', this.value || '');
+        });
+    }
+    document.addEventListener('livewire:init', iniciarSelectCliente);
+    document.addEventListener('livewire:navigated', iniciarSelectCliente);
+    document.addEventListener('livewire:updated', iniciarSelectCliente);
+</script>
 </html>
