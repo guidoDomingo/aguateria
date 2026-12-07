@@ -114,6 +114,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/finanzas/movimientos', \App\Livewire\Finanzas\MovimientoIndex::class)
         ->middleware(['admin'])
         ->name('finanzas.movimientos');
+    Route::get('/finanzas/movimientos/reporte', [\App\Http\Controllers\FinanzasController::class, 'reporte'])
+        ->middleware(['admin'])->name('finanzas.reporte');
     
     // Recibos
     Route::get('/recibos/{recibo}/pdf', [\App\Http\Controllers\ReciboController::class, 'generarPdf'])
