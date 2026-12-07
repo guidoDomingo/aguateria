@@ -9,7 +9,7 @@
             <i class="fas fa-triangle-exclamation mt-0.5"></i>
             <div>
                 <p class="font-semibold">Acción irreversible</p>
-                <p class="mt-1">Se eliminarán clientes, facturas, pagos, recibos, períodos, catálogos, cortes, reconexiones, configuraciones y registros de la empresa. Se conservarán la empresa, sus usuarios, suscripción y planes.</p>
+                <p class="mt-1">Se eliminarán únicamente facturas, pagos, recibos, períodos, gastos/movimientos financieros, cortes y reconexiones. Se conservarán clientes, empresa, tarifas, barrios, zonas, cobradores, métodos de pago, usuarios, configuraciones y suscripción.</p>
             </div>
         </div>
     </div>

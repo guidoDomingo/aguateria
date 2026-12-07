@@ -45,12 +45,8 @@ class LimpiezaDatos extends Component
                 // Se borran primero las tablas dependientes para respetar las FK.
                 $tablas = [
                     'avisos_mora', 'metas_cobranza',
-                    'reconexiones', 'cortes_servicio', 'notificaciones', 'pagos',
+                    'reconexiones', 'cortes_servicio', 'notificaciones', 'movimientos_financieros', 'pagos',
                     'facturas', 'periodos_facturacion',
-                    'suscripciones', 'cobradores', 'clientes', 'zonas', 'barrios',
-                    'tarifas', 'metodos_pago', 'configuraciones_recibos',
-                    'configuracion_recibos', 'numeracion_comprobantes',
-                    'configuraciones',
                 ];
 
                 foreach ($tablas as $tabla) {
