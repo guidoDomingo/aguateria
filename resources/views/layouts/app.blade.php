@@ -169,11 +169,12 @@
         select.select2({ width: '100%', placeholder: 'Buscar cliente por nombre, cédula o código...', allowClear: true });
         select.off('change.selectCliente').on('change.selectCliente', function () {
             const root = this.closest('[wire\\:id]');
-            if (root && window.Livewire) Livewire.find(root.getAttribute('wire:id')).$wire.set('cliente_id', this.value || '');
+            if (root && window.Livewire) Livewire.find(root.getAttribute('wire:id')).$wire.seleccionarCliente(this.value || '');
         });
     }
     document.addEventListener('livewire:init', iniciarSelectCliente);
     document.addEventListener('livewire:navigated', iniciarSelectCliente);
     document.addEventListener('livewire:updated', iniciarSelectCliente);
+    if (window.Livewire) setTimeout(iniciarSelectCliente, 100);
 </script>
 </html>

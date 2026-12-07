@@ -10,7 +10,7 @@ class FacturaController extends Controller
 {
     private function cargarDatos($facturaId): array
     {
-        $factura = Factura::with(['cliente', 'cliente.barrio', 'periodo', 'detalles', 'empresa', 'pagos'])
+        $factura = Factura::with(['cliente', 'cliente.barrio', 'periodo', 'detalles', 'empresa', 'pagos.metodoPago', 'pagos.asignaciones'])
             ->findOrFail($facturaId);
 
         if ($factura->empresa_id !== auth()->user()->empresa_id) {
@@ -29,8 +29,10 @@ class FacturaController extends Controller
 
         // Deuda total = otras pendientes + saldo pendiente de esta (0 si ya está pagada)
         $deudaTotal = $otrasFacturas->sum('total') + ($factura->saldo_pendiente ?? 0);
+        $factura->periodosDesglosados = $this->desglosarPeriodos($factura, $factura->empresa_id, $factura->cliente_id);
+        $periodosPagados = \App\Models\PagoAsignacion::whereHas('pago', fn($q) => $q->where('empresa_id',$factura->empresa_id)->where('cliente_id',$factura->cliente_id)->where('estado','confirmado'))->get();
 
-        return compact('factura', 'configuracion', 'otrasFacturas', 'deudaTotal');
+        return compact('factura', 'configuracion', 'otrasFacturas', 'deudaTotal', 'periodosPagados');
     }
 
     public function ver($facturaId)
@@ -88,17 +90,26 @@ class FacturaController extends Controller
             ->get();
 
         $datos = $clientes->map(function ($cliente) use ($empresaId) {
-            $facturas = Factura::with('periodo')
+            $facturas = Factura::with(['periodo', 'detalles'])
                 ->where('empresa_id', $empresaId)
                 ->where('cliente_id', $cliente->id)
                 ->whereIn('estado', ['pendiente', 'vencido', 'parcial'])
                 ->orderBy('fecha_vencimiento')
                 ->get(['id', 'numero_factura', 'total', 'saldo_pendiente', 'fecha_vencimiento', 'estado', 'periodo_id']);
 
+            foreach ($facturas as $factura) {
+                $factura->deudasAnteriores = Factura::with('periodo')
+                    ->where('empresa_id', $empresaId)->where('cliente_id', $cliente->id)
+                    ->where('estado', 'consolidado')->where('id', '!=', $factura->id)
+                    ->orderBy('fecha_vencimiento')->get(['id','numero_factura','saldo_pendiente','periodo_id','fecha_vencimiento']);
+                $factura->periodosDesglosados = $this->desglosarPeriodos($factura, $empresaId, $cliente->id);
+            }
+
             return [
                 'cliente'         => $cliente,
                 'facturasCliente' => $facturas,
                 'totalDeuda'      => $facturas->sum('saldo_pendiente'),
+                'periodosPagados' => \App\Models\PagoAsignacion::whereHas('pago', fn($q) => $q->where('empresa_id',$empresaId)->where('cliente_id',$cliente->id)->where('estado','confirmado'))->latest()->get(),
             ];
         });
 
@@ -118,19 +129,28 @@ class FacturaController extends Controller
         $cliente  = $factura->cliente;
 
         // Todas las facturas pendientes del cliente (incluye la actual)
-        $facturasCliente = Factura::with('periodo')
+        $facturasCliente = Factura::with(['periodo', 'detalles'])
             ->where('empresa_id', $factura->empresa_id)
             ->where('cliente_id', $factura->cliente_id)
             ->whereIn('estado', ['pendiente', 'vencido', 'parcial'])
             ->orderBy('fecha_vencimiento')
             ->get(['id', 'numero_factura', 'total', 'saldo_pendiente', 'fecha_vencimiento', 'estado', 'periodo_id']);
 
+        foreach ($facturasCliente as $facturaPendiente) {
+            $facturaPendiente->deudasAnteriores = Factura::with('periodo')
+                ->where('empresa_id', $factura->empresa_id)->where('cliente_id', $factura->cliente_id)
+                ->where('estado', 'consolidado')->where('id', '!=', $facturaPendiente->id)
+                ->orderBy('fecha_vencimiento')->get(['id','numero_factura','saldo_pendiente','periodo_id','fecha_vencimiento']);
+            $facturaPendiente->periodosDesglosados = $this->desglosarPeriodos($facturaPendiente, $factura->empresa_id, $factura->cliente_id);
+        }
+
         $totalDeuda = $facturasCliente->sum('saldo_pendiente');
+        $periodosPagados = \App\Models\PagoAsignacion::whereHas('pago', fn($q) => $q->where('empresa_id',$factura->empresa_id)->where('cliente_id',$cliente->id)->where('estado','confirmado'))->latest()->get();
 
         $autoImprimir = $esImpresion;
 
         $html = view('facturas.boleta-cobro', compact(
-            'empresa', 'cliente', 'facturasCliente', 'totalDeuda', 'autoImprimir'
+            'empresa', 'cliente', 'facturasCliente', 'totalDeuda', 'periodosPagados', 'autoImprimir'
         ))->render();
 
         if ($esImpresion) {
@@ -140,5 +160,18 @@ class FacturaController extends Controller
         return response($html)
             ->header('Content-Type', 'text/html')
             ->header('Content-Disposition', 'inline; filename="boleta-' . $cliente->id . '.html"');
+    }
+
+    private function desglosarPeriodos(Factura $actual, int $empresaId, int $clienteId)
+    {
+        $facturas = Factura::with('detalles')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)
+            ->where(function ($q) use ($actual) { $q->whereKey($actual->id)->orWhere('estado', 'consolidado'); })->get();
+        $resultado = collect();
+        foreach ($facturas as $factura) {
+            foreach ($factura->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']) as $detalle) {
+                $resultado->put($detalle->concepto, $detalle);
+            }
+        }
+        return $resultado->values();
     }
 }

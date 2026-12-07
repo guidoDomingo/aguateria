@@ -70,6 +70,9 @@ Route::middleware(['auth'])->group(function () {
         
     Route::get('/facturas/create', \App\Livewire\Facturas\FacturaForm::class)
         ->name('facturas.create');
+    Route::get('/facturas/generar', \App\Livewire\Facturas\GenerarFacturas::class)
+        ->middleware(['admin'])
+        ->name('facturas.generar');
         
     Route::get('/facturas/{facturaId}/edit', \App\Livewire\Facturas\FacturaForm::class)
         ->name('facturas.edit');
@@ -103,6 +106,9 @@ Route::middleware(['auth'])->group(function () {
     
     Route::get('/pagos/create', \App\Livewire\Pagos\PagoForm::class)
         ->name('pagos.create');
+    Route::get('/pagos/masivo', \App\Livewire\Pagos\PagoMasivo::class)
+        ->middleware(['admin'])
+        ->name('pagos.masivo');
 
     // Finanzas
     Route::get('/finanzas/movimientos', \App\Livewire\Finanzas\MovimientoIndex::class)

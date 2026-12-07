@@ -7,6 +7,7 @@ use App\Services\PagoService;
 use App\Models\Cliente;
 use App\Models\Factura;
 use App\Models\MetodoPago;
+use App\Models\PagoAsignacion;
 use App\Models\Cobrador;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -24,6 +25,8 @@ class PagoForm extends Component
     // Control de facturas
     public $facturasCliente = [];
     public $facturasSeleccionadas = [];
+    public array $periodosSeleccionados = [];
+    public string $modoPago = 'total';
     public $montoTotal = 0;
     public $montoRestante = 0;
 
@@ -121,17 +124,29 @@ class PagoForm extends Component
         }
     }
 
+    public function seleccionarCliente($clienteId): void
+    {
+        $this->cliente_id = $clienteId ?: '';
+        $this->updatedClienteId();
+    }
+
     public function cargarFacturasCliente()
     {
         if (!$this->cliente_id) return;
 
-        $facturas = Factura::with(['periodoFacturacion'])
+        $facturas = Factura::with(['periodoFacturacion', 'detalles'])
             ->where('cliente_id', $this->cliente_id)
             ->whereIn('estado', ['pendiente', 'vencido', 'parcial'])
             ->orderBy('fecha_vencimiento', 'asc')
             ->get();
 
-        $this->facturasCliente = $facturas->map(function ($factura) {
+        $facturasConsolidadas = Factura::with(['periodoFacturacion', 'detalles'])
+            ->where('empresa_id', Auth::user()->empresa_id)
+            ->where('cliente_id', $this->cliente_id)
+            ->where('estado', 'consolidado')->get();
+
+        $this->facturasCliente = $facturas->map(function ($factura) use ($facturasConsolidadas) {
+            $desglose = collect([$factura])->merge($facturasConsolidadas)->flatMap(fn ($f) => $f->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']))->unique('concepto')->values()->map(fn ($d) => ['concepto' => $d->concepto, 'monto' => (float)$d->subtotal])->toArray();
             return [
                 'id'           => $factura->id,
                 'numero'       => $factura->numero_factura,
@@ -150,6 +165,7 @@ class PagoForm extends Component
                 'estado'       => $factura->estado,
                 'seleccionada' => false,
                 'monto_a_pagar'=> 0,
+                'desglose'     => $desglose,
             ];
         })->toArray();
 
@@ -159,6 +175,8 @@ class PagoForm extends Component
     public function toggleFactura($facturaIndex, $seleccionada)
     {
         if (isset($this->facturasCliente[$facturaIndex])) {
+            $this->modoPago = 'total';
+            $this->periodosSeleccionados = [];
             $this->facturasCliente[$facturaIndex]['seleccionada'] = $seleccionada;
             $this->facturasCliente[$facturaIndex]['monto_a_pagar'] = $seleccionada
                 ? $this->facturasCliente[$facturaIndex]['pendiente']
@@ -167,13 +185,27 @@ class PagoForm extends Component
         }
     }
 
+    public function togglePeriodo(string $concepto, $seleccionado): void
+    {
+        if ($seleccionado) $this->periodosSeleccionados[] = $concepto;
+        else $this->periodosSeleccionados = array_values(array_diff($this->periodosSeleccionados, [$concepto]));
+        $this->modoPago = 'periodos'; $this->actualizarMontos();
+    }
+
     public function actualizarMontos()
     {
         $subtotal = 0;
         $moraTotal = 0;
         $this->facturasSeleccionadas = [];
 
+        if ($this->modoPago === 'periodos' && $this->periodosSeleccionados) {
+            $desglose = collect($this->facturasCliente)->flatMap(fn($f) => $f['desglose'] ?? [])->whereIn('concepto', $this->periodosSeleccionados);
+            $subtotal = $desglose->sum('monto');
+            $factura = collect($this->facturasCliente)->first();
+            if ($factura) $this->facturasSeleccionadas[] = ['factura_id'=>$factura['id'], 'monto'=>$subtotal, 'mora'=>0];
+        }
         foreach ($this->facturasCliente as $factura) {
+            if ($this->modoPago === 'periodos' && $this->periodosSeleccionados) continue;
             if ($factura['seleccionada'] && $factura['monto_a_pagar'] > 0) {
                 $subtotal  += $factura['monto_a_pagar'];
                 $moraTotal += $factura['mora'];
@@ -235,6 +267,12 @@ class PagoForm extends Component
             $resultado = $pagoService->registrarPago($datos, Auth::id());
 
             if ($resultado['success']) {
+                $pagoPrincipal = $resultado['pagos_creados'][0] ?? null;
+                if ($pagoPrincipal) {
+                    $detalles = collect($this->facturasCliente)->flatMap(fn ($f) => $f['desglose'] ?? []);
+                    if ($this->modoPago === 'periodos' && $this->periodosSeleccionados) $detalles = $detalles->whereIn('concepto', $this->periodosSeleccionados);
+                    foreach ($detalles as $detalle) PagoAsignacion::create(['pago_id'=>$pagoPrincipal->id,'factura_id'=>$this->facturasSeleccionadas[0]['factura_id'],'periodo'=>$detalle['concepto'],'monto'=>$detalle['monto']]);
+                }
                 $cliente = Cliente::find($this->cliente_id);
                 $montoFmt = number_format($this->montoFinal, 0, ',', '.');
                 $vuelto = floatval($this->monto) - $this->montoFinal;

@@ -55,12 +55,12 @@ class MovimientoIndex extends Component
     public function render()
     {
         $empresaId = Auth::user()->empresa_id;
-        $query = MovimientoFinanciero::with(['usuario', 'metodoPago'])->where('empresa_id', $empresaId)
+        $query = MovimientoFinanciero::with(['usuario', 'metodoPago', 'pago.cliente', 'pago.factura.periodo'])->where('empresa_id', $empresaId)->where('estado', 'confirmado')->where(function ($q) { $q->whereNull('pago_id')->orWhereHas('pago', fn ($p) => $p->where('estado', 'confirmado')); })
             ->when($this->filtroTipo, fn ($q) => $q->where('tipo', $this->filtroTipo))
             ->when($this->desde, fn ($q) => $q->whereDate('fecha', '>=', $this->desde))
             ->when($this->hasta, fn ($q) => $q->whereDate('fecha', '<=', $this->hasta));
         $movimientos = $query->latest('fecha')->latest('id')->paginate(15);
-        $base = MovimientoFinanciero::where('empresa_id', $empresaId)->where('estado', 'confirmado');
+        $base = MovimientoFinanciero::where('empresa_id', $empresaId)->where('estado', 'confirmado')->where(function ($q) { $q->whereNull('pago_id')->orWhereHas('pago', fn ($p) => $p->where('estado', 'confirmado')); });
         $resumen = ['ingresos' => (clone $base)->where('tipo', 'ingreso')->sum('monto'), 'egresos' => (clone $base)->where('tipo', 'egreso')->sum('monto')];
         $grafico = collect(range(6, 0))->map(function ($dias) use ($base) {
             $fecha = now()->subDays($dias);

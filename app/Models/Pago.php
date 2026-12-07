@@ -76,6 +76,11 @@ class Pago extends Model
         return $this->hasOne(MovimientoFinanciero::class, 'pago_id');
     }
 
+    public function asignaciones()
+    {
+        return $this->hasMany(PagoAsignacion::class);
+    }
+
     // Scopes
     public function scopeConfirmados($query)
     {

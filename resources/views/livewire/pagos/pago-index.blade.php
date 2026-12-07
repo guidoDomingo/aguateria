@@ -6,6 +6,7 @@
             <p class="text-gray-600">Registra y administra los pagos de clientes</p>
         </div>
         <div class="flex gap-2">
+            <a href="{{ route('pagos.masivo') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center"><i class="fas fa-users mr-2"></i> Pago masivo</a>
             <a href="{{ route('pagos.create') }}" 
                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center">
                 <i class="fas fa-plus mr-2"></i>

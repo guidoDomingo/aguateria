@@ -27,10 +27,10 @@ class FacturacionService
     /**
      * Generar facturas mensuales para todos los clientes activos
      */
-    public function generarFacturasMensuales(int $año, int $mes, int $empresaId = null): array
+    public function generarFacturasMensuales(int $año, int $mes, int $empresaId = null, ?array $clienteIds = null): array
     {
         try {
-            return DB::transaction(function () use ($año, $mes, $empresaId) {
+            return DB::transaction(function () use ($año, $mes, $empresaId, $clienteIds) {
                 // Crear o actualizar período de facturación
                 $periodo = $this->crearOActualizarPeriodo($año, $mes, $empresaId);
                 
@@ -40,6 +40,9 @@ class FacturacionService
                 
                 if ($empresaId) {
                     $clientesQuery->where('empresa_id', $empresaId);
+                }
+                if ($clienteIds !== null) {
+                    $clientesQuery->whereIn('id', $clienteIds);
                 }
                 
                 $clientes = $clientesQuery->get();
@@ -217,29 +220,21 @@ class FacturacionService
                 ]);
             }
             
-            // Agregar saldos pendientes como detalles
-            if ($saldosPendientes['cantidad_facturas'] > 0) {
+            // Detallar cada período y su mora por separado.
+            foreach ($saldosPendientes['detalles'] as $detalleDeuda) {
                 FacturaDetalle::create([
                     'factura_id' => $factura->id,
-                    'concepto' => 'Saldos pendientes acumulados',
-                    'descripcion' => "Facturas pendientes: {$saldosPendientes['cantidad_facturas']} | Saldo principal: " . number_format($saldosPendientes['saldo_principal'], 0, ',', '.') . " Gs.",
-                    'cantidad' => 1,
-                    'precio_unitario' => $saldosPendientes['saldo_principal'],
-                    'subtotal' => $saldosPendientes['saldo_principal'],
+                    'concepto' => 'Deuda período ' . $detalleDeuda['periodo'],
+                    'descripcion' => 'Saldo pendiente del período ' . $detalleDeuda['periodo'],
+                    'cantidad' => 1, 'precio_unitario' => $detalleDeuda['saldo'], 'subtotal' => $detalleDeuda['saldo'],
                     'tipo' => 'saldo_pendiente'
                 ]);
-            }
-            
-            // Agregar moras pendientes si existen
-            if ($saldosPendientes['mora_acumulada'] > 0) {
-                FacturaDetalle::create([
+                if ($detalleDeuda['mora'] > 0) FacturaDetalle::create([
                     'factura_id' => $factura->id,
-                    'concepto' => 'Moras pendientes acumuladas',
-                    'descripcion' => "Moras de facturas vencidas anteriores",
-                    'cantidad' => 1,
-                    'precio_unitario' => $saldosPendientes['mora_acumulada'],
-                    'subtotal' => $saldosPendientes['mora_acumulada'],
-                    'tipo' => 'mora_pendiente'
+                    'concepto' => 'Mora período ' . $detalleDeuda['periodo'],
+                    'descripcion' => 'Mora calculada sobre la deuda del período ' . $detalleDeuda['periodo'],
+                    'cantidad' => 1, 'precio_unitario' => $detalleDeuda['mora'], 'subtotal' => $detalleDeuda['mora'],
+                    'tipo' => 'mora'
                 ]);
             }
             
@@ -269,6 +264,7 @@ class FacturacionService
         $saldoPrincipal = 0;
         $moraAcumulada = 0;
         $facturasIds = collect();
+        $detalles = [];
 
         foreach ($facturasPendientes as $factura) {
             $saldoPrincipal += $factura->saldo_pendiente;
@@ -285,6 +281,13 @@ class FacturacionService
                     $moraAcumulada += ($factura->mora ?? 0);
                 }
             }
+
+            $periodo = $factura->periodo;
+            $detalles[] = [
+                'periodo' => $periodo ? $periodo->nombre : 'Factura #' . $factura->numero_factura,
+                'saldo' => (float) $factura->saldo_pendiente,
+                'mora' => (float) ($factura->mora ?? 0),
+            ];
             
             $facturasIds->push($factura->id);
         }
@@ -295,6 +298,7 @@ class FacturacionService
             'mora_acumulada' => $moraAcumulada,
             'facturas_ids' => $facturasIds->toArray(),
             'total_adeudado' => $saldoPrincipal + $moraAcumulada
+            , 'detalles' => $detalles
         ];
     }
 

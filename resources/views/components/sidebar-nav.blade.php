@@ -132,4 +132,9 @@
     </x-nav-link>
     @endif
 
+@if(auth()->user()->isAdmin())
+<x-nav-link href="{{ route('facturas.generar') }}" :active="request()->routeIs('facturas.generar')">
+    <i class="fas fa-file-circle-plus w-5 h-5 mr-3"></i> Generar facturas
+</x-nav-link>
+@endif
 </nav>

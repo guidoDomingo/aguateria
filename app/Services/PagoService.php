@@ -170,6 +170,10 @@ class PagoService
 
     private function registrarIngresoFinanciero(Pago $pago): void
     {
+        $pago->loadMissing(['cliente', 'factura.periodo']);
+        $cliente = $pago->cliente?->nombre_completo ?? 'Cliente no disponible';
+        $factura = $pago->factura?->numero_factura ?? 'Sin factura';
+        $periodo = $pago->factura?->periodo?->nombre ?? 'Período no disponible';
         MovimientoFinanciero::firstOrCreate(
             ['pago_id' => $pago->id],
             [
@@ -181,7 +185,8 @@ class PagoService
                 'monto' => $pago->monto_pagado,
                 'fecha' => $pago->fecha_pago,
                 'referencia' => $pago->numero_recibo,
-                'descripcion' => $pago->observaciones,
+                'beneficiario' => $cliente,
+                'descripcion' => "Cobro a {$cliente} | Factura {$factura} | Período {$periodo}" . ($pago->observaciones ? " | {$pago->observaciones}" : ''),
                 'estado' => $pago->estado === 'confirmado' ? 'confirmado' : 'anulado',
             ]
         );
@@ -289,6 +294,7 @@ class PagoService
             $pago->estado = 'anulado';
             $pago->observaciones = $motivo;
             $pago->save();
+            $pago->movimientoFinanciero?->update(['estado' => 'anulado']);
 
             return $pago;
         });

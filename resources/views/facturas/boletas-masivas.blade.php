@@ -396,6 +396,16 @@ table.facturas tr.total-row td {
                     <td>{{ $estadoLabel }}</td>
                     <td class="r">{{ number_format($f->saldo_pendiente, 0, ',', '.') }}</td>
                 </tr>
+                @foreach(($f->periodosDesglosados ?? collect()) as $detalle)
+                @php($pagado = ($item['periodosPagados'] ?? collect())->contains('periodo', $detalle->concepto))
+                <tr style="font-size:10px;color:{{ $pagado ? '#16803c' : '#555' }};background:#fafafa;"><td></td><td colspan="3">↳ {{ $detalle->concepto }} <strong>{{ $pagado ? '— PAGADO' : '— PENDIENTE' }}</strong></td><td class="r">{{ number_format($detalle->subtotal, 0, ',', '.') }}</td></tr>
+                @endforeach
+                @if(($f->periodosDesglosados ?? collect())->isEmpty() && ($f->detalles ?? collect())->whereIn('tipo', ['saldo_pendiente', 'mora', 'mora_pendiente'])->isEmpty())
+                @foreach(($f->deudasAnteriores ?? []) as $anterior)
+                @php($periodoAnterior = $anterior->periodo ? Carbon::createFromDate($anterior->periodo->año, $anterior->periodo->mes, 1)->locale('es')->isoFormat('MMM YYYY') : '-')
+                <tr style="font-size:10px;color:#555;background:#fafafa;"><td></td><td colspan="3">↳ Deuda período {{ $periodoAnterior }} (incluida)</td><td class="r">{{ number_format($anterior->saldo_pendiente, 0, ',', '.') }}</td></tr>
+                @endforeach
+                @endif
                 @endforeach
                 <tr class="total-row">
                     <td colspan="4" style="text-align:right;">TOTAL A COBRAR:</td>
@@ -403,6 +413,10 @@ table.facturas tr.total-row td {
                 </tr>
             </tbody>
         </table>
+        @if(false && ($item['periodosPagados'] ?? collect())->isNotEmpty())
+        <div class="tabla-titulo" style="color:#16803c;margin-top:5mm;">Períodos pagados</div>
+        <table class="facturas pagados"><thead><tr><th>Período</th><th>Pago</th><th class="r">Monto (Gs.)</th></tr></thead><tbody>@foreach($item['periodosPagados'] as $pagado)<tr><td colspan="2">{{ $pagado->periodo }}</td><td class="r">{{ number_format($pagado->monto,0,',','.') }}</td></tr>@endforeach</tbody></table>
+        @endif
 
         {{-- FOOTER --}}
         <div class="footer-row">

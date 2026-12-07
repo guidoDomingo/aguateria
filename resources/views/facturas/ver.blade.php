@@ -223,6 +223,9 @@
                     </td>
                     <td class="py-2 text-right font-medium text-green-700">{{ number_format($pago->monto_pagado, 0, ',', '.') }} Gs.</td>
                 </tr>
+                @foreach($pago->asignaciones as $asignacion)
+                <tr class="border-b border-gray-50 bg-green-50 text-xs"><td></td><td colspan="2" class="py-1 text-green-700">↳ {{ $asignacion->periodo }} — PAGADO</td><td class="py-1 text-right text-green-700">{{ number_format($asignacion->monto, 0, ',', '.') }} Gs.</td></tr>
+                @endforeach
                 @endforeach
             </tbody>
         </table>
@@ -254,9 +257,10 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach($factura->detalles as $detalle)
+                @foreach(($factura->periodosDesglosados ?? $factura->detalles) as $detalle)
+                @php($periodoPagado = $periodosPagados->contains('periodo', $detalle->concepto))
                 <tr class="border-b border-gray-100">
-                    <td class="py-2">{{ $detalle->concepto }}</td>
+                    <td class="py-2 {{ $periodoPagado ? 'text-green-700' : '' }}">{{ $detalle->concepto }} @if($periodoPagado)<span class="text-xs font-semibold">— PAGADO</span>@endif</td>
                     <td class="py-2 text-gray-500">{{ $detalle->descripcion }}</td>
                     <td class="py-2 text-right">{{ $detalle->cantidad }}</td>
                     <td class="py-2 text-right">{{ number_format($detalle->precio_unitario, 0, ',', '.') }} Gs.</td>

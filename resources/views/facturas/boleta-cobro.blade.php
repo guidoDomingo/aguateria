@@ -197,6 +197,10 @@ table.facturas tr.total-row td {
     color: #1a56db;
 }
 
+table.pagados { font-size: 8px; }
+table.pagados th { padding: 1mm 1.5mm; font-size: 8px; }
+table.pagados td { padding: 0.8mm 1.5mm; }
+
 /* FOOTER */
 .footer-row {
     display: flex;
@@ -341,7 +345,7 @@ table.facturas tr.total-row td {
 
     {{-- TABLA DE FACTURAS --}}
     <div class="tabla-titulo">Detalle de facturas pendientes</div>
-    <table class="facturas">
+    <table class="facturas pagados">
         <thead>
             <tr>
                 <th>N° Factura</th>
@@ -372,6 +376,19 @@ table.facturas tr.total-row td {
                 <td>{{ $estadoLabel }}</td>
                 <td class="r">{{ number_format($f->saldo_pendiente, 0, ',', '.') }}</td>
             </tr>
+            @foreach(($f->periodosDesglosados ?? collect()) as $detalle)
+            <tr style="font-size:10px;color:#555;background:#fafafa;">
+                @php($pagado = $periodosPagados->contains('periodo', $detalle->concepto))
+                <td></td><td colspan="3" style="color:{{ $pagado ? '#16803c' : '#555' }}">↳ {{ $detalle->concepto }} <strong>{{ $pagado ? '— PAGADO' : '— PENDIENTE' }}</strong></td>
+                <td class="r">{{ number_format($detalle->subtotal, 0, ',', '.') }}</td>
+            </tr>
+            @endforeach
+            @if(($f->periodosDesglosados ?? collect())->isEmpty() && $f->detalles->whereIn('tipo', ['saldo_pendiente', 'mora', 'mora_pendiente'])->isEmpty())
+            @foreach(($f->deudasAnteriores ?? []) as $anterior)
+            @php($periodoAnterior = $anterior->periodo ? Carbon::createFromDate($anterior->periodo->año, $anterior->periodo->mes, 1)->locale('es')->isoFormat('MMM YYYY') : '-')
+            <tr style="font-size:10px;color:#555;background:#fafafa;"><td></td><td colspan="3">↳ Deuda período {{ $periodoAnterior }} (factura consolidada)</td><td class="r">{{ number_format($anterior->saldo_pendiente, 0, ',', '.') }}</td></tr>
+            @endforeach
+            @endif
             @endforeach
             <tr class="total-row">
                 <td colspan="4" style="text-align:right;">TOTAL A COBRAR:</td>
@@ -379,6 +396,14 @@ table.facturas tr.total-row td {
             </tr>
         </tbody>
     </table>
+
+    @if(false && $periodosPagados->isNotEmpty())
+    <div class="tabla-titulo" style="color:#16803c;margin-top:5mm;">Períodos pagados</div>
+    <table class="facturas">
+        <thead><tr><th>Período</th><th>Pago</th><th class="r">Monto (Gs.)</th></tr></thead>
+        <tbody>@foreach($periodosPagados as $pagado)<tr><td colspan="2">{{ $pagado->periodo }}</td><td class="r">{{ number_format($pagado->monto,0,',','.') }}</td></tr>@endforeach</tbody>
+    </table>
+    @endif
 
     {{-- FOOTER --}}
     <div class="footer-row">
