@@ -9,18 +9,18 @@ use Livewire\Component;
 
 class GenerarFacturas extends Component
 {
-    public int $año;
+    public int $anio;
     public int $mes;
     public string $modo = 'todos';
     public array $clientesSeleccionados = [];
     public string $buscar = '';
 
-    public function mount(): void { $this->año = now()->year; $this->mes = now()->month; }
+    public function mount(): void { $this->anio = now()->year; $this->mes = now()->month; }
     public function generar(): void
     {
-        $this->validate(['año'=>'required|integer|min:2020|max:2100','mes'=>'required|integer|min:1|max:12','modo'=>'required|in:todos,seleccionados','clientesSeleccionados'=>'required_if:modo,seleccionados|array|min:1']);
+        $this->validate(['anio'=>'required|integer|min:2020|max:2100','mes'=>'required|integer|min:1|max:12','modo'=>'required|in:todos,seleccionados','clientesSeleccionados'=>'required_if:modo,seleccionados|array|min:1']);
         $ids = $this->modo === 'seleccionados' ? $this->clientesSeleccionados : null;
-        $resultado = app(FacturacionService::class)->generarFacturasMensuales($this->año, $this->mes, Auth::user()->empresa_id, $ids);
+        $resultado = app(FacturacionService::class)->generarFacturasMensuales($this->anio, $this->mes, Auth::user()->empresa_id, $ids);
         session()->flash($resultado['success'] ? 'message' : 'error', $resultado['message']);
     }
     public function render()

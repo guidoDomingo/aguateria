@@ -225,8 +225,13 @@ class ReporteRepository
         
         // Facturas del mes actual
         $facturasMes = Factura::where('empresa_id', $empresaId)
+            ->where('estado', '!=', 'anulado')
             ->whereRaw('DATE_FORMAT(fecha_emision, "%Y-%m") = ?', [$mesActual])
             ->get();
+
+        $facturasTotal = Factura::where('empresa_id', $empresaId)
+            ->where('estado', '!=', 'anulado')
+            ->get(['total']);
 
         // Pagos del mes actual
         $pagosMes = Pago::where('empresa_id', $empresaId)
@@ -252,6 +257,10 @@ class ReporteRepository
                 'porcentaje_cobranza' => $facturasMes->sum('total') > 0
                     ? ($pagosMes / $facturasMes->sum('total')) * 100
                     : 0
+            ],
+            'facturacion_total' => [
+                'cantidad_facturas' => $facturasTotal->count(),
+                'monto_facturado' => $facturasTotal->sum('total')
             ],
             'morosidad' => [
                 'facturas_vencidas' => $facturasVencidas->count(),

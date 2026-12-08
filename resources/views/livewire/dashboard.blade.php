@@ -64,7 +64,9 @@
                     </div>
                 </div>
                 <div class="mt-4 text-sm text-gray-500">
-                    {{ $estadisticas['facturacion_mes']['cantidad_facturas'] }} facturas generadas
+                    {{ $estadisticas['facturacion_mes']['cantidad_facturas'] }} facturas generadas este mes
+                    <br><span class="text-blue-600">Total acumulado: {{ number_format($estadisticas['facturacion_total']['monto_facturado'], 0, ',', '.') }} Gs.</span>
+                    <span class="text-gray-500">({{ $estadisticas['facturacion_total']['cantidad_facturas'] }} facturas)</span>
                 </div>
             </div>
 

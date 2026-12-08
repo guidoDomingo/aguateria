@@ -77,6 +77,10 @@ class Dashboard extends Component
                 'monto_cobrado' => 0,
                 'porcentaje_cobranza' => 0
             ],
+            'facturacion_total' => [
+                'cantidad_facturas' => 0,
+                'monto_facturado' => 0
+            ],
             'morosidad' => [
                 'facturas_vencidas' => 0,
                 'monto_vencido' => 0,

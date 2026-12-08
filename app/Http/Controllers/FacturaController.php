@@ -5,12 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Factura;
 use App\Models\ConfiguracionRecibo;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class FacturaController extends Controller
 {
     private function cargarDatos($facturaId): array
     {
-        $factura = Factura::with(['cliente', 'cliente.barrio', 'periodo', 'detalles', 'empresa', 'pagos.metodoPago', 'pagos.asignaciones'])
+        $factura = Factura::with(['cliente', 'cliente.barrio', 'periodo', 'detalles', 'empresa', 'pagos.metodoPago'])
             ->findOrFail($facturaId);
 
         if ($factura->empresa_id !== auth()->user()->empresa_id) {
@@ -30,7 +31,7 @@ class FacturaController extends Controller
         // Deuda total = otras pendientes + saldo pendiente de esta (0 si ya está pagada)
         $deudaTotal = $otrasFacturas->sum('total') + ($factura->saldo_pendiente ?? 0);
         $factura->periodosDesglosados = $this->desglosarPeriodos($factura, $factura->empresa_id, $factura->cliente_id);
-        $periodosPagados = \App\Models\PagoAsignacion::whereHas('pago', fn($q) => $q->where('empresa_id',$factura->empresa_id)->where('cliente_id',$factura->cliente_id)->where('estado','confirmado'))->get();
+        $periodosPagados = $this->periodosPagados($factura->empresa_id, $factura->cliente_id);
 
         return compact('factura', 'configuracion', 'otrasFacturas', 'deudaTotal', 'periodosPagados');
     }
@@ -109,7 +110,7 @@ class FacturaController extends Controller
                 'cliente'         => $cliente,
                 'facturasCliente' => $facturas,
                 'totalDeuda'      => $facturas->sum('saldo_pendiente'),
-                'periodosPagados' => \App\Models\PagoAsignacion::whereHas('pago', fn($q) => $q->where('empresa_id',$empresaId)->where('cliente_id',$cliente->id)->where('estado','confirmado'))->latest()->get(),
+                'periodosPagados' => $this->periodosPagados($empresaId, $cliente->id),
             ];
         });
 
@@ -145,7 +146,7 @@ class FacturaController extends Controller
         }
 
         $totalDeuda = $facturasCliente->sum('saldo_pendiente');
-        $periodosPagados = \App\Models\PagoAsignacion::whereHas('pago', fn($q) => $q->where('empresa_id',$factura->empresa_id)->where('cliente_id',$cliente->id)->where('estado','confirmado'))->latest()->get();
+        $periodosPagados = $this->periodosPagados($factura->empresa_id, $cliente->id);
 
         $autoImprimir = $esImpresion;
 
@@ -173,5 +174,19 @@ class FacturaController extends Controller
             }
         }
         return $resultado->values();
+    }
+
+    private function periodosPagados(int $empresaId, int $clienteId)
+    {
+        if (!Schema::hasTable('pago_asignaciones')) {
+            return collect();
+        }
+
+        return \App\Models\PagoAsignacion::whereHas('pago', fn($q) => $q
+            ->where('empresa_id', $empresaId)
+            ->where('cliente_id', $clienteId)
+            ->where('estado', 'confirmado'))
+            ->latest()
+            ->get();
     }
 }
