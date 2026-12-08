@@ -146,7 +146,24 @@ class PagoForm extends Component
             ->where('estado', 'consolidado')->get();
 
         $this->facturasCliente = $facturas->map(function ($factura) use ($facturasConsolidadas) {
-            $desglose = collect([$factura])->merge($facturasConsolidadas)->flatMap(fn ($f) => $f->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']))->unique('concepto')->values()->map(fn ($d) => ['concepto' => $d->concepto, 'monto' => (float)$d->subtotal])->toArray();
+            $desglose = collect([$factura])->merge($facturasConsolidadas)
+                ->flatMap(fn ($f) => $f->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']))
+                ->unique('concepto')->values()
+                ->map(fn ($d) => ['concepto' => $d->concepto, 'monto' => (float)$d->subtotal]);
+
+            // Las facturas consolidadas antiguas pueden no tener detalle guardado.
+            // En ese caso se muestra explícitamente el saldo acumulado por período.
+            foreach ($facturasConsolidadas as $anterior) {
+                $periodo = $anterior->periodoFacturacion;
+                $nombrePeriodo = $periodo
+                    ? Carbon::createFromDate($periodo->aÃ±o, $periodo->mes, 1)->locale('es')->isoFormat('MMMM YYYY')
+                    : 'período anterior';
+                $saldo = (float) ($anterior->saldo_pendiente ?? $anterior->total);
+                if ($saldo > 0 && !$desglose->contains(fn ($d) => str_contains($d['concepto'], $nombrePeriodo))) {
+                    $desglose->push(['concepto' => "Deuda acumulada - {$nombrePeriodo}", 'monto' => $saldo]);
+                }
+            }
+            $desglose = $desglose->values()->toArray();
             return [
                 'id'           => $factura->id,
                 'numero'       => $factura->numero_factura,

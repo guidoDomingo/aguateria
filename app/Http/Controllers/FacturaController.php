@@ -172,6 +172,20 @@ class FacturaController extends Controller
             foreach ($factura->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']) as $detalle) {
                 $resultado->put($detalle->concepto, $detalle);
             }
+            if ($factura->id !== $actual->id && (float) ($factura->saldo_pendiente ?? $factura->total) > 0) {
+                $periodo = $factura->periodo;
+                $nombre = $periodo
+                    ? \Carbon\Carbon::createFromDate($periodo->aÃ±o, $periodo->mes, 1)->locale('es')->isoFormat('MMMM YYYY')
+                    : 'período anterior';
+                $concepto = "Deuda acumulada - {$nombre}";
+                if (!$resultado->has($concepto)) {
+                    $resultado->put($concepto, (object) [
+                        'concepto' => $concepto,
+                        'subtotal' => (float) ($factura->saldo_pendiente ?? $factura->total),
+                        'tipo' => 'saldo_pendiente',
+                    ]);
+                }
+            }
         }
         return $resultado->values();
     }
