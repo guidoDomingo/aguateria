@@ -48,6 +48,23 @@ class PeriodoFacturacion extends Model
         return $this->hasMany(Factura::class, 'periodo_id');
     }
 
+    /**
+     * El nombre se calcula en español para no depender del locale del servidor.
+     */
+    public function getNombreAttribute($value)
+    {
+        $meses = [
+            1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
+            5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
+            9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre',
+        ];
+
+        $mes = (int) ($this->attributes['mes'] ?? 0);
+        $anio = $this->attributes['año'] ?? null;
+
+        return ($meses[$mes] ?? $value) . ($anio ? ' ' . $anio : '');
+    }
+
     // Scopes
     public function scopeAbiertos($query)
     {
