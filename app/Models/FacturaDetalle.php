@@ -33,6 +33,20 @@ class FacturaDetalle extends Model
         return $this->belongsTo(Factura::class);
     }
 
+    /** Normaliza conceptos antiguos que fueron guardados con meses en inglés. */
+    public function getConceptoAttribute($value)
+    {
+        $meses = [
+            'january' => 'enero', 'february' => 'febrero', 'march' => 'marzo',
+            'april' => 'abril', 'may' => 'mayo', 'june' => 'junio',
+            'july' => 'julio', 'august' => 'agosto', 'september' => 'septiembre',
+            'october' => 'octubre', 'november' => 'noviembre', 'december' => 'diciembre',
+        ];
+
+        return preg_replace_callback('/\\b(' . implode('|', array_keys($meses)) . ')\\b/i',
+            fn ($match) => $meses[strtolower($match[0])], (string) $value);
+    }
+
     // Scopes
     public function scopePorTipo($query, $tipo)
     {
