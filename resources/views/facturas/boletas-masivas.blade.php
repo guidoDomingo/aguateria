@@ -401,7 +401,7 @@ table.facturas tr.total-row td {
                 @foreach(($f->periodosDesglosados ?? collect()) as $detalle)
                 @php($pagado = ($item['periodosPagados'] ?? collect())->contains('periodo', $detalle->concepto))
                 @php($periodoDetalle = preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto))
-                <tr style="font-size:10px;color:{{ $pagado ? '#16803c' : '#555' }};background:#fafafa;"><td></td><td colspan="3">{{ $periodoDetalle }} <strong>{{ $pagado ? '— PAGADO' : '— PENDIENTE' }}</strong></td><td class="r">{{ number_format($detalle->subtotal, 0, ',', '.') }}</td></tr>
+                <tr style="font-size:10px;color:{{ $pagado ? '#16803c' : '#555' }};background:#fafafa;"><td>#{{ $detalle->boleta_numero ?? $f->numero_factura }}</td><td>{{ $periodoDetalle }}</td><td>{{ $f->fecha_vencimiento->format('d/m/Y') }}{{ $esVencida ? ' ⚠' : '' }}</td><td>{{ $pagado ? 'Pagado' : 'Pendiente' }}</td><td class="r">{{ number_format($detalle->subtotal, 0, ',', '.') }}</td></tr>
                 @endforeach
                 @if(($f->periodosDesglosados ?? collect())->isEmpty() && ($f->detalles ?? collect())->whereIn('tipo', ['saldo_pendiente', 'mora', 'mora_pendiente'])->isEmpty())
                 @foreach(($f->deudasAnteriores ?? []) as $anterior)
