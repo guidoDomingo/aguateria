@@ -235,6 +235,7 @@ class ReporteRepository
 
         // Pagos del mes actual
         $pagosMes = Pago::where('empresa_id', $empresaId)
+            ->where('estado', 'confirmado')
             ->whereRaw('DATE_FORMAT(fecha_pago, "%Y-%m") = ?', [$mesActual])
             ->sum('monto_pagado');
 
