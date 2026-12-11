@@ -10,6 +10,7 @@ use App\Models\MetodoPago;
 use App\Models\PagoAsignacion;
 use App\Models\Cobrador;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 
 class PagoForm extends Component
@@ -152,11 +153,14 @@ class PagoForm extends Component
             ->where('cliente_id', $this->cliente_id)
             ->where('estado', 'consolidado')->get();
 
-        $pagadoPorPeriodo = PagoAsignacion::whereHas('pago', function ($q) {
-            $q->where('cliente_id', $this->cliente_id)
-                ->where('empresa_id', Auth::user()->empresa_id)
-                ->where('estado', 'confirmado');
-        })->get()->groupBy('periodo')->map(fn ($items) => (float) $items->sum('monto'));
+        $pagadoPorPeriodo = collect();
+        if (Schema::hasTable('pago_asignaciones')) {
+            $pagadoPorPeriodo = PagoAsignacion::whereHas('pago', function ($q) {
+                $q->where('cliente_id', $this->cliente_id)
+                    ->where('empresa_id', Auth::user()->empresa_id)
+                    ->where('estado', 'confirmado');
+            })->get()->groupBy('periodo')->map(fn ($items) => (float) $items->sum('monto'));
+        }
 
         $this->facturasCliente = $facturas->map(function ($factura) use ($facturasConsolidadas) {
             $desglose = collect([$factura])->merge($facturasConsolidadas)
