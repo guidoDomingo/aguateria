@@ -162,7 +162,7 @@ class PagoForm extends Component
             })->get()->groupBy('periodo')->map(fn ($items) => (float) $items->sum('monto'));
         }
 
-        $this->facturasCliente = $facturas->map(function ($factura) use ($facturasConsolidadas) {
+        $this->facturasCliente = $facturas->map(function ($factura) use ($facturasConsolidadas, $pagadoPorPeriodo) {
             $desglose = collect([$factura])->merge($facturasConsolidadas)
                 ->flatMap(fn ($f) => $f->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']))
                 ->unique(fn ($d) => strtolower(trim(preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $d->concepto))))->values()
