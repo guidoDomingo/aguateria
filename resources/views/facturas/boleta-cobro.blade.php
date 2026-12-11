@@ -385,7 +385,8 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 @php
                     $mesesDetalle = ['enero'=>1,'febrero'=>2,'marzo'=>3,'abril'=>4,'mayo'=>5,'junio'=>6,'julio'=>7,'agosto'=>8,'septiembre'=>9,'setiembre'=>9,'octubre'=>10,'noviembre'=>11,'diciembre'=>12];
                     preg_match('/(' . implode('|', array_keys($mesesDetalle)) . ')\s+(\d{4})/i', $periodoDetalle, $periodoMatch);
-                    $vencimientoDetalle = !empty($periodoMatch) ? Carbon::create((int)$periodoMatch[2], $mesesDetalle[strtolower($periodoMatch[1])], 1)->addMonth()->endOfMonth() : $f->fecha_vencimiento;
+                    $mesDetalle = $mesesDetalle[strtolower($periodoMatch[1] ?? '')] ?? null;
+                    $vencimientoDetalle = ($mesDetalle && !empty($periodoMatch[2])) ? Carbon::create((int)$periodoMatch[2], $mesDetalle, 1)->addMonth()->endOfMonth() : $f->fecha_vencimiento;
                 @endphp
                 <td>#{{ $detalle->boleta_numero ?? $f->numero_factura }}</td>
                 <td style="color:{{ $pagado ? '#16803c' : '#555' }}">{{ $periodoDetalle }}</td>
