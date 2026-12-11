@@ -277,7 +277,7 @@
                                             </td>
                                         </tr>
                                         @foreach($factura['desglose'] ?? [] as $detalle)
-                                            <tr class="bg-gray-50 text-xs text-gray-600"><td class="px-4 py-1"><input type="checkbox" wire:click="togglePeriodo('{{ addslashes($detalle['concepto']) }}', $event.target.checked)"></td><td colspan="3" class="px-4 py-1">↳ {{ $detalle['concepto'] }}</td><td colspan="2" class="px-4 py-1 text-right">{{ number_format($detalle['monto'], 0, ',', '.') }} Gs.</td></tr>
+                                            <tr class="bg-gray-50 text-xs {{ ($detalle['pagado'] ?? 0) > 0 ? 'text-green-700' : 'text-gray-600' }}"><td class="px-4 py-1">@if(($detalle['monto'] ?? 0) > 0)<input type="checkbox" wire:click="togglePeriodo('{{ addslashes($detalle['concepto']) }}', $event.target.checked)">@endif</td><td colspan="3" class="px-4 py-1">↳ {{ $detalle['concepto'] }} @if(($detalle['pagado'] ?? 0) > 0)<strong>— Pagado: {{ number_format($detalle['pagado'], 0, ',', '.') }} Gs.</strong>@endif</td><td colspan="2" class="px-4 py-1 text-right">{{ number_format($detalle['monto'], 0, ',', '.') }} Gs. pendiente</td></tr>
                                         @endforeach
                                     @endforeach
                                 </tbody>

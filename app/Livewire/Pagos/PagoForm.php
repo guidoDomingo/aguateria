@@ -152,6 +152,12 @@ class PagoForm extends Component
             ->where('cliente_id', $this->cliente_id)
             ->where('estado', 'consolidado')->get();
 
+        $pagadoPorPeriodo = PagoAsignacion::whereHas('pago', function ($q) {
+            $q->where('cliente_id', $this->cliente_id)
+                ->where('empresa_id', Auth::user()->empresa_id)
+                ->where('estado', 'confirmado');
+        })->get()->groupBy('periodo')->map(fn ($items) => (float) $items->sum('monto'));
+
         $this->facturasCliente = $facturas->map(function ($factura) use ($facturasConsolidadas) {
             $desglose = collect([$factura])->merge($facturasConsolidadas)
                 ->flatMap(fn ($f) => $f->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']))
@@ -176,7 +182,13 @@ class PagoForm extends Component
             $desglose = $desglose->sortBy(function ($detalle) use ($meses) {
                 preg_match('/(' . implode('|', array_keys($meses)) . ')\s+(\d{4})/i', $detalle['concepto'], $match);
                 return ((int) ($match[2] ?? 0) * 100) + ($meses[strtolower($match[1] ?? '')] ?? 0);
-            })->values()->toArray();
+            })->values()->map(function ($detalle) use ($pagadoPorPeriodo) {
+                $pagado = (float) ($pagadoPorPeriodo[$detalle['concepto']] ?? 0);
+                $detalle['pagado'] = $pagado;
+                $detalle['monto_original'] = $detalle['monto'];
+                $detalle['monto'] = max(0, $detalle['monto'] - $pagado);
+                return $detalle;
+            })->filter(fn ($detalle) => $detalle['monto'] > 0 || $detalle['pagado'] > 0)->values()->toArray();
             return [
                 'id'           => $factura->id,
                 'numero'       => $factura->numero_factura,
