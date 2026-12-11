@@ -384,10 +384,11 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 @php($periodoDetalle = preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto))
                 @php($vencimientoDetalle = $detalle->vencimiento_periodo ?? $f->fecha_vencimiento)
                 <td>#{{ $detalle->boleta_numero ?? $f->numero_factura }}</td>
-                <td style="color:{{ ($detalle->es_consolidado ?? false) ? '#dc2626' : ($pagado ? '#16803c' : '#555') }}">{{ $periodoDetalle }}</td>
+                @php($tienePagoParcial = ($detalle->monto_pagado_periodo ?? 0) > 0 && ($detalle->monto_pendiente_periodo ?? 0) > 0)
+                <td style="color:{{ $tienePagoParcial || ($detalle->es_consolidado ?? false) ? '#dc2626' : ($pagado ? '#16803c' : '#555') }}">{{ $periodoDetalle }}</td>
                 <td>{{ $vencimientoDetalle->format('d/m/Y') }}{{ $vencimientoDetalle->isPast() ? ' ⚠' : '' }}</td>
-                <td>{{ ($detalle->es_consolidado ?? false) ? 'Consolidada' : ($pagado ? 'Pagado' : 'Pendiente') }}</td>
-                <td class="r">{{ number_format($detalle->subtotal, 0, ',', '.') }}</td>
+                <td>{{ $tienePagoParcial ? 'Parcial (Pagado: ' . number_format($detalle->monto_pagado_periodo, 0, ',', '.') . ')' : (($detalle->es_consolidado ?? false) ? 'Consolidada' : ($pagado ? 'Pagado' : 'Pendiente')) }}</td>
+                <td class="r">{{ number_format($detalle->monto_pendiente_periodo ?? $detalle->subtotal, 0, ',', '.') }}</td>
             </tr>
             @endforeach
             @if(($f->periodosDesglosados ?? collect())->isEmpty() && $f->detalles->whereIn('tipo', ['saldo_pendiente', 'mora', 'mora_pendiente'])->isEmpty())
