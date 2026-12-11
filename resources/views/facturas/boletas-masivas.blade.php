@@ -364,11 +364,11 @@ table.facturas tr.total-row td {
         </div>
 
         {{-- TABLA --}}
-        <div class="tabla-titulo">Detalle de facturas pendientes</div>
+        <div class="tabla-titulo">Detalle de boletas pendientes</div>
         <table class="facturas">
             <thead>
                 <tr>
-                    <th>N° Factura</th>
+                    <th>N° Boleta</th>
                     <th>Período</th>
                     <th>Vencimiento</th>
                     <th>Estado</th>

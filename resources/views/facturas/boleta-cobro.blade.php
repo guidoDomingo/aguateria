@@ -344,11 +344,11 @@ table.pagados td { padding: 0.8mm 1.5mm; }
     </div>
 
     {{-- TABLA DE FACTURAS --}}
-    <div class="tabla-titulo">Detalle de facturas pendientes</div>
+    <div class="tabla-titulo">Detalle de boletas pendientes</div>
     <table class="facturas pagados">
         <thead>
             <tr>
-                <th>N° Factura</th>
+                <th>N° Boleta</th>
                 <th>Período</th>
                 <th>Vencimiento</th>
                 <th>Estado</th>
