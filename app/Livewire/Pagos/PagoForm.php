@@ -186,8 +186,15 @@ class PagoForm extends Component
             $desglose = $desglose->sortBy(function ($detalle) use ($meses) {
                 preg_match('/(' . implode('|', array_keys($meses)) . ')\s+(\d{4})/i', $detalle['concepto'], $match);
                 return ((int) ($match[2] ?? 0) * 100) + ($meses[strtolower($match[1] ?? '')] ?? 0);
-            })->values()->map(function ($detalle) use ($pagadoPorPeriodo) {
-                $pagado = (float) ($pagadoPorPeriodo[$detalle['concepto']] ?? 0);
+            })->values();
+
+            // La fuente de verdad es el saldo de la factura. Distribuimos lo
+            // efectivamente pagado desde el período más antiguo, aunque existan
+            // asignaciones históricas incorrectas.
+            $restantePagado = max(0, (float) $factura->total - (float) $factura->saldo_pendiente);
+            $desglose = $desglose->map(function ($detalle) use (&$restantePagado) {
+                $pagado = min((float) $detalle['monto'], $restantePagado);
+                $restantePagado -= $pagado;
                 $detalle['pagado'] = $pagado;
                 $detalle['monto_original'] = $detalle['monto'];
                 $detalle['monto'] = max(0, $detalle['monto'] - $pagado);
