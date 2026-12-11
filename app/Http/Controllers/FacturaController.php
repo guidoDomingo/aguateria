@@ -170,7 +170,12 @@ class FacturaController extends Controller
         $resultado = collect();
         foreach ($facturas as $factura) {
             foreach ($factura->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']) as $detalle) {
-                $resultado->put($detalle->concepto, $detalle);
+                // Un mismo período puede existir como detalle de la factura actual
+                // y también dentro de una factura consolidada. Mostrarlo una sola vez.
+                $clavePeriodo = strtolower(trim(preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto)));
+                if (!$resultado->has($clavePeriodo)) {
+                    $resultado->put($clavePeriodo, $detalle);
+                }
             }
             if ($factura->id !== $actual->id && (float) ($factura->saldo_pendiente ?? $factura->total) > 0) {
                 $periodo = $factura->periodo;
@@ -178,8 +183,9 @@ class FacturaController extends Controller
                     ? \Carbon\Carbon::createFromDate($periodo->aÃ±o, $periodo->mes, 1)->locale('es')->isoFormat('MMMM YYYY')
                     : 'período anterior';
                 $concepto = "Deuda acumulada - {$nombre}";
-                if (!$resultado->has($concepto)) {
-                    $resultado->put($concepto, (object) [
+                $clavePeriodo = strtolower($nombre);
+                if (!$resultado->has($clavePeriodo)) {
+                    $resultado->put($clavePeriodo, (object) [
                         'concepto' => $concepto,
                         'subtotal' => (float) ($factura->saldo_pendiente ?? $factura->total),
                         'tipo' => 'saldo_pendiente',

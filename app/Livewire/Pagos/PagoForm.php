@@ -148,7 +148,7 @@ class PagoForm extends Component
         $this->facturasCliente = $facturas->map(function ($factura) use ($facturasConsolidadas) {
             $desglose = collect([$factura])->merge($facturasConsolidadas)
                 ->flatMap(fn ($f) => $f->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']))
-                ->unique('concepto')->values()
+                ->unique(fn ($d) => strtolower(trim(preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $d->concepto))))->values()
                 ->map(fn ($d) => ['concepto' => $d->concepto, 'monto' => (float)$d->subtotal]);
 
             // Las facturas consolidadas antiguas pueden no tener detalle guardado.
