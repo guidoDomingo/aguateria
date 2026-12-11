@@ -382,9 +382,14 @@ table.pagados td { padding: 0.8mm 1.5mm; }
             <tr style="font-size:10px;color:#555;background:#fafafa;">
                 @php($pagado = $periodosPagados->contains('periodo', $detalle->concepto))
                 @php($periodoDetalle = preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto))
+                @php
+                    $mesesDetalle = ['enero'=>1,'febrero'=>2,'marzo'=>3,'abril'=>4,'mayo'=>5,'junio'=>6,'julio'=>7,'agosto'=>8,'septiembre'=>9,'setiembre'=>9,'octubre'=>10,'noviembre'=>11,'diciembre'=>12];
+                    preg_match('/(' . implode('|', array_keys($mesesDetalle)) . ')\s+(\d{4})/i', $periodoDetalle, $periodoMatch);
+                    $vencimientoDetalle = !empty($periodoMatch) ? Carbon::create((int)$periodoMatch[2], $mesesDetalle[strtolower($periodoMatch[1])], 1)->addMonth()->endOfMonth() : $f->fecha_vencimiento;
+                @endphp
                 <td>#{{ $detalle->boleta_numero ?? $f->numero_factura }}</td>
                 <td style="color:{{ $pagado ? '#16803c' : '#555' }}">{{ $periodoDetalle }}</td>
-                <td>{{ $f->fecha_vencimiento->format('d/m/Y') }}{{ $esVencida ? ' ⚠' : '' }}</td>
+                <td>{{ $vencimientoDetalle->format('d/m/Y') }}{{ $vencimientoDetalle->isPast() ? ' ⚠' : '' }}</td>
                 <td>{{ $pagado ? 'Pagado' : 'Pendiente' }}</td>
                 <td class="r">{{ number_format($detalle->subtotal, 0, ',', '.') }}</td>
             </tr>
@@ -396,9 +401,9 @@ table.pagados td { padding: 0.8mm 1.5mm; }
             @endforeach
             @endif
             @endforeach
-            <tr class="total-row">
-                <td colspan="4" style="text-align:right;">TOTAL A COBRAR:</td>
-                <td class="r">{{ number_format($totalDeuda, 0, ',', '.') }}</td>
+            <tr class="total-row" style="font-size:14px;font-weight:700;">
+                <td colspan="4" style="text-align:right;font-size:14px;">TOTAL A COBRAR:</td>
+                <td class="r" style="font-size:16px;">{{ number_format($totalDeuda, 0, ',', '.') }}</td>
             </tr>
         </tbody>
     </table>
