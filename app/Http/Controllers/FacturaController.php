@@ -175,6 +175,9 @@ class FacturaController extends Controller
                 $clavePeriodo = strtolower(trim(preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto)));
                 if (!$resultado->has($clavePeriodo)) {
                     $detalle->vencimiento_periodo = $this->vencimientoDelConcepto($detalle->concepto, $actual->fecha_vencimiento);
+                    $detalle->es_consolidado = $factura->estado === 'consolidado'
+                        || stripos($detalle->concepto, 'Deuda acumulada') === 0
+                        || stripos($detalle->concepto, 'Deuda período') === 0;
                     $resultado->put($clavePeriodo, $detalle);
                 }
             }
@@ -190,6 +193,7 @@ class FacturaController extends Controller
                         'concepto' => $concepto,
                         'subtotal' => (float) ($factura->saldo_pendiente ?? $factura->total),
                         'tipo' => 'saldo_pendiente',
+                        'es_consolidado' => true,
                         'vencimiento_periodo' => $factura->fecha_vencimiento,
                     ]);
                 }
