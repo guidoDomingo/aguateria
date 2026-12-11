@@ -369,6 +369,7 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                     default     => ucfirst($f->estado),
                 };
             @endphp
+            @if(($f->periodosDesglosados ?? collect())->isEmpty())
             <tr class="{{ $esVencida ? 'vencida' : '' }}">
                 <td>#{{ $f->numero_factura }}</td>
                 <td>{{ $periodo }}</td>
@@ -376,6 +377,7 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 <td>{{ $estadoLabel }}</td>
                 <td class="r">{{ number_format($f->saldo_pendiente, 0, ',', '.') }}</td>
             </tr>
+            @endif
             @foreach(($f->periodosDesglosados ?? collect()) as $detalle)
             <tr style="font-size:10px;color:#555;background:#fafafa;">
                 @php($pagado = $periodosPagados->contains('periodo', $detalle->concepto))

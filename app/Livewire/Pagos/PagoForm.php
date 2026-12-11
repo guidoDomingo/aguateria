@@ -163,7 +163,13 @@ class PagoForm extends Component
                     $desglose->push(['concepto' => "Deuda acumulada - {$nombrePeriodo}", 'monto' => $saldo]);
                 }
             }
-            $desglose = $desglose->values()->toArray();
+            $meses = ['enero'=>1, 'febrero'=>2, 'marzo'=>3, 'abril'=>4, 'mayo'=>5, 'junio'=>6,
+                'julio'=>7, 'agosto'=>8, 'septiembre'=>9, 'setiembre'=>9, 'octubre'=>10,
+                'noviembre'=>11, 'diciembre'=>12];
+            $desglose = $desglose->sortBy(function ($detalle) use ($meses) {
+                preg_match('/(' . implode('|', array_keys($meses)) . ')\s+(\d{4})/i', $detalle['concepto'], $match);
+                return ((int) ($match[2] ?? 0) * 100) + ($meses[strtolower($match[1] ?? '')] ?? 0);
+            })->values()->toArray();
             return [
                 'id'           => $factura->id,
                 'numero'       => $factura->numero_factura,

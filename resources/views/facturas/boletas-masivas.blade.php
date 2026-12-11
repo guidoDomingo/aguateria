@@ -389,6 +389,7 @@ table.facturas tr.total-row td {
                         default     => ucfirst($f->estado),
                     };
                 @endphp
+                @if(($f->periodosDesglosados ?? collect())->isEmpty())
                 <tr class="{{ $esVencida ? 'vencida' : '' }}">
                     <td>#{{ $f->numero_factura }}</td>
                     <td>{{ $periodo }}</td>
@@ -396,6 +397,7 @@ table.facturas tr.total-row td {
                     <td>{{ $estadoLabel }}</td>
                     <td class="r">{{ number_format($f->saldo_pendiente, 0, ',', '.') }}</td>
                 </tr>
+                @endif
                 @foreach(($f->periodosDesglosados ?? collect()) as $detalle)
                 @php($pagado = ($item['periodosPagados'] ?? collect())->contains('periodo', $detalle->concepto))
                 @php($periodoDetalle = preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto))
