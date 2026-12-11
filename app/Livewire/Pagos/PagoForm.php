@@ -17,6 +17,7 @@ class PagoForm extends Component
     // Datos del pago
     public $cliente_id = '';
     public $monto = '';
+    public $montoAplicar = '';
     public $metodo_pago_id = '';
     public $cobrador_id = '';
     public $fecha_pago = '';
@@ -44,6 +45,7 @@ class PagoForm extends Component
     protected $rules = [
         'cliente_id'          => 'required|exists:clientes,id',
         'monto'               => 'nullable|numeric|min:0',
+        'montoAplicar'        => 'nullable|numeric|min:0',
         'metodo_pago_id'      => 'required|exists:metodos_pago,id',
         'cobrador_id'         => 'nullable|exists:cobradores,id',
         'fecha_pago'          => 'required|date|before_or_equal:today',
@@ -82,6 +84,11 @@ class PagoForm extends Component
     }
 
     public function updatedPorcentajeDescuento()
+    {
+        $this->actualizarMontos();
+    }
+
+    public function updatedMontoAplicar()
     {
         $this->actualizarMontos();
     }
@@ -249,6 +256,19 @@ class PagoForm extends Component
         // Aplicar descuento porcentual
         $this->montoDescuento = round($baseDescuento * ((float)$this->porcentaje_descuento / 100), 0);
         $this->montoFinal     = $baseDescuento - $this->montoDescuento;
+
+        // Permite registrar un pago menor al total seleccionado.
+        if ($this->montoAplicar !== '' && (float) $this->montoAplicar > 0) {
+            $this->montoFinal = min($this->montoFinal, (float) $this->montoAplicar);
+            $restante = $this->montoFinal;
+            foreach ($this->facturasSeleccionadas as &$seleccionada) {
+                $aplicar = min((float) $seleccionada['monto'], $restante);
+                $seleccionada['monto'] = $aplicar;
+                $restante -= $aplicar;
+            }
+            unset($seleccionada);
+            $this->facturasSeleccionadas = array_values(array_filter($this->facturasSeleccionadas, fn ($f) => $f['monto'] > 0));
+        }
 
         $this->montoRestante = floatval($this->monto) - $this->montoFinal;
     }

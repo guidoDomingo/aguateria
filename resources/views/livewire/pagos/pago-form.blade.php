@@ -126,6 +126,15 @@
                                 @enderror
                             </div>
 
+                            <div>
+                                <label for="montoAplicar" class="block text-sm font-medium text-gray-700 mb-2">Monto a aplicar a la deuda</label>
+                                <div class="relative">
+                                    <input wire:model.blur="montoAplicar" id="montoAplicar" type="number" step="1" min="0" placeholder="Vacío = pagar el total seleccionado" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500 pr-12">
+                                    <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">Gs.</span>
+                                </div>
+                                <p class="mt-1 text-xs text-gray-500">Permite pagar parcialmente. Se aplicará primero a la deuda más antigua.</p>
+                            </div>
+
                             <!-- Fecha de Pago -->
                             <div>
                                 <label for="fecha_pago" class="block text-sm font-medium text-gray-700 mb-2">
