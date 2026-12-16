@@ -165,8 +165,26 @@ class FacturaController extends Controller
 
     private function desglosarPeriodos(Factura $actual, int $empresaId, int $clienteId)
     {
-        $facturas = Factura::with('detalles')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)
-            ->where(function ($q) use ($actual) { $q->whereKey($actual->id)->orWhere('estado', 'consolidado'); })->get();
+        // Los detalles de facturas consolidadas pertenecen a la última factura
+        // pendiente del cliente. Si se agregan al desglose de cada factura
+        // pendiente, una deuda retroactiva aparece con el período equivocado y
+        // los períodos consolidados se repiten en la boleta.
+        $ultimaPendiente = Factura::where('empresa_id', $empresaId)
+            ->where('cliente_id', $clienteId)
+            ->whereIn('estado', ['pendiente', 'vencido', 'parcial'])
+            ->orderByDesc('fecha_emision')
+            ->orderByDesc('id')
+            ->first();
+
+        $facturas = Factura::with('detalles')
+            ->where('empresa_id', $empresaId)
+            ->where('cliente_id', $clienteId)
+            ->where(function ($q) use ($actual, $ultimaPendiente) {
+                $q->whereKey($actual->id);
+                if ($ultimaPendiente && $ultimaPendiente->id === $actual->id) {
+                    $q->orWhere('estado', 'consolidado');
+                }
+            })->get();
         $resultado = collect();
         foreach ($facturas as $factura) {
             foreach ($factura->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']) as $detalle) {
