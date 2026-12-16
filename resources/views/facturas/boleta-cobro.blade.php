@@ -391,12 +391,6 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 <td class="r">{{ number_format($detalle->monto_pendiente_periodo ?? $detalle->subtotal, 0, ',', '.') }}</td>
             </tr>
             @endforeach
-            @if(($f->periodosDesglosados ?? collect())->isEmpty() && $f->detalles->whereIn('tipo', ['saldo_pendiente', 'mora', 'mora_pendiente'])->isEmpty())
-            @foreach(($f->deudasAnteriores ?? []) as $anterior)
-            @php($periodoAnterior = $anterior->periodo ? Carbon::createFromDate($anterior->periodo->año, $anterior->periodo->mes, 1)->locale('es')->isoFormat('MMM YYYY') : '-')
-            <tr style="font-size:10px;color:#555;background:#fafafa;"><td></td><td colspan="3">↳ Deuda período {{ $periodoAnterior }} (factura consolidada)</td><td class="r">{{ number_format($anterior->saldo_pendiente, 0, ',', '.') }}</td></tr>
-            @endforeach
-            @endif
             @endforeach
             <tr class="total-row" style="font-size:14px;font-weight:700;">
                 <td colspan="4" style="text-align:right;font-size:14px;">TOTAL A COBRAR:</td>
