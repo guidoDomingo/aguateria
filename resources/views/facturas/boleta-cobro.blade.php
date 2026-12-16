@@ -370,7 +370,7 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 };
             @endphp
             @if(($f->periodosDesglosados ?? collect())->isEmpty())
-            <tr class="{{ $esVencida ? 'vencida' : '' }}">
+            <tr class="{{ $esVencida ? 'vencida' : '' }}" style="font-size:10px;">
                 <td>#{{ $f->numero_factura }}</td>
                 <td>{{ $periodo }}</td>
                 <td>{{ $f->fecha_vencimiento->format('d/m/Y') }}{{ $esVencida ? ' ⚠' : '' }}</td>
