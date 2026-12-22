@@ -244,10 +244,10 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <div class="flex items-center justify-end space-x-2">
                                     <!-- Imprimir Recibo -->
-                                    <button wire:click="imprimirRecibo({{ $pago->id }})" 
-                                            title="Imprimir recibo" class="text-blue-600 hover:text-blue-900">
+                                    <a href="{{ route('pagos.imprimir', $pago->id) }}" target="_blank" rel="noopener"
+                                       title="Imprimir recibo" class="text-blue-600 hover:text-blue-900">
                                         <i class="fas fa-print"></i>
-                                    </button>
+                                    </a>
                                     
                                     <!-- PDF del recibo -->
                                     <button wire:click="descargarPdf({{ $pago->id }})" 

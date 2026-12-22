@@ -3,12 +3,32 @@
 namespace App\Http\Controllers;
 
 use App\Models\Recibo;
+use App\Models\Pago;
 use App\Models\ConfiguracionRecibo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class ReciboController extends Controller
 {
+    /**
+     * Imprimir el recibo asociado a un pago, generándolo si todavía no existe.
+     */
+    public function imprimirPago($pagoId)
+    {
+        $pago = Pago::with(['recibo', 'cliente'])->findOrFail($pagoId);
+
+        if ($pago->empresa_id !== auth()->user()->empresa_id) {
+            abort(403, 'No tiene permisos para acceder a este pago');
+        }
+
+        if (!$pago->recibo) {
+            app(\App\Services\PagoService::class)->generarRecibo($pago);
+            $pago->load('recibo');
+        }
+
+        return redirect()->route('recibos.imprimir', $pago->recibo->id);
+    }
+
     /**
      * Generar PDF del recibo
      */
