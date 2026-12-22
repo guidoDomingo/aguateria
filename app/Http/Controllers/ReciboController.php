@@ -15,19 +15,29 @@ class ReciboController extends Controller
      */
     public function imprimirPago($pagoId)
     {
-        $pago = Pago::with(['recibo', 'cliente'])->findOrFail($pagoId);
+        $datos = $this->datosBoletaPago($pagoId);
+        return response()->view('pagos.imprimir', $datos);
+    }
+
+    public function pdfPago($pagoId)
+    {
+        $datos = $this->datosBoletaPago($pagoId);
+        $html = view('pagos.imprimir', $datos)->render();
+
+        return response($html)
+            ->header('Content-Type', 'text/html')
+            ->header('Content-Disposition', 'inline; filename="pago-' . $datos['pago']->numero_recibo . '.html"');
+    }
+
+    private function datosBoletaPago($pagoId): array
+    {
+        $pago = Pago::with(['recibo', 'cliente.barrio', 'factura.periodo', 'metodoPago', 'empresa'])->findOrFail($pagoId);
 
         if ($pago->empresa_id !== auth()->user()->empresa_id) {
             abort(403, 'No tiene permisos para acceder a este pago');
         }
 
-        if (!$pago->recibo) {
-            app(\App\Services\PagoService::class)->generarRecibo($pago);
-            $pago->load('recibo');
-        }
-
-        // Pagos reutiliza exactamente el mismo comprobante PDF de recibos.
-        return redirect()->route('recibos.pdf', $pago->recibo->id);
+        return ['pago' => $pago, 'saldo' => $pago->factura?->saldo_pendiente ?? 0];
     }
 
     /**

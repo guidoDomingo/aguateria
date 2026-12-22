@@ -120,6 +120,8 @@ Route::middleware(['auth'])->group(function () {
     // Recibos
     Route::get('/pagos/{pago}/imprimir', [\App\Http\Controllers\ReciboController::class, 'imprimirPago'])
         ->name('pagos.imprimir');
+    Route::get('/pagos/{pago}/pdf', [\App\Http\Controllers\ReciboController::class, 'pdfPago'])
+        ->name('pagos.pdf');
 
     Route::get('/recibos/{recibo}/pdf', [\App\Http\Controllers\ReciboController::class, 'generarPdf'])
         ->name('recibos.pdf');

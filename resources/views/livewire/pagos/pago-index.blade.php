@@ -250,10 +250,10 @@
                                     </a>
                                     
                                     <!-- PDF del recibo -->
-                                    <button wire:click="descargarPdf({{ $pago->id }})" 
+                                    <a href="{{ route('pagos.pdf', $pago->id) }}" target="_blank" rel="noopener"
                                             title="Descargar recibo" class="text-green-600 hover:text-green-900">
                                         <i class="fas fa-file-pdf"></i>
-                                    </button>
+                                    </a>
                                     
                                     @if($pago->estado === 'confirmado')
                                         <!-- Anular -->
