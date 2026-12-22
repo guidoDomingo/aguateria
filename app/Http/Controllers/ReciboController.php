@@ -15,14 +15,19 @@ class ReciboController extends Controller
      */
     public function imprimirPago($pagoId)
     {
-        $pago = Pago::with(['recibo', 'cliente.barrio', 'factura.periodo', 'metodoPago', 'empresa'])->findOrFail($pagoId);
+        $pago = Pago::with(['recibo', 'cliente'])->findOrFail($pagoId);
 
         if ($pago->empresa_id !== auth()->user()->empresa_id) {
             abort(403, 'No tiene permisos para acceder a este pago');
         }
 
-        $saldo = $pago->factura?->saldo_pendiente ?? 0;
-        return response()->view('pagos.imprimir', compact('pago', 'saldo'));
+        if (!$pago->recibo) {
+            app(\App\Services\PagoService::class)->generarRecibo($pago);
+            $pago->load('recibo');
+        }
+
+        // Pagos reutiliza exactamente el mismo comprobante PDF de recibos.
+        return redirect()->route('recibos.pdf', $pago->recibo->id);
     }
 
     /**
