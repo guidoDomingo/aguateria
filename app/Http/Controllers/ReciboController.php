@@ -15,18 +15,14 @@ class ReciboController extends Controller
      */
     public function imprimirPago($pagoId)
     {
-        $pago = Pago::with(['recibo', 'cliente'])->findOrFail($pagoId);
+        $pago = Pago::with(['recibo', 'cliente.barrio', 'factura.periodo', 'metodoPago', 'empresa'])->findOrFail($pagoId);
 
         if ($pago->empresa_id !== auth()->user()->empresa_id) {
             abort(403, 'No tiene permisos para acceder a este pago');
         }
 
-        if (!$pago->recibo) {
-            app(\App\Services\PagoService::class)->generarRecibo($pago);
-            $pago->load('recibo');
-        }
-
-        return redirect()->route('recibos.imprimir', $pago->recibo->id);
+        $saldo = $pago->factura?->saldo_pendiente ?? 0;
+        return response()->view('pagos.imprimir', compact('pago', 'saldo'));
     }
 
     /**
