@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Gate::define('view-dashboard', fn ($user) => $user->tienePermiso('dashboard'));
         //
     }
 }

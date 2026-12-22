@@ -16,14 +16,14 @@ use App\Livewire\Dashboard;
 
 Route::get('/', function () {
     if (auth()->check()) {
-        return redirect('/dashboard');
+        return redirect(auth()->user()->tienePermiso('dashboard') ? '/dashboard' : '/pagos');
     }
     return redirect('/login');
 });
 
 // Dashboard - temporalmente sin middleware tenant para pruebas
 Route::get('/dashboard', Dashboard::class)
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'can:view-dashboard'])
     ->name('dashboard');
 
 // Ruta de prueba para verificar que el login funciona

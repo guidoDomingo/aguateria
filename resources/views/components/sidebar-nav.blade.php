@@ -44,12 +44,14 @@
     @endif
 
     {{-- IMPORTACIÓN --}}
+    @if(auth()->user()->esAdmin())
     <div class="mt-5 mb-1 px-3 py-1 text-xs font-semibold text-gray-400 uppercase tracking-widest">
         Herramientas
     </div>
     <x-nav-link href="{{ route('importar.datos') }}" :active="request()->routeIs('importar.*')">
         <i class="fas fa-file-import w-5 h-5 mr-3"></i> Importar Datos
     </x-nav-link>
+    @endif
 
     {{-- CONFIGURACIÓN --}}
     @if(auth()->user()->tienePermiso('configuracion'))
