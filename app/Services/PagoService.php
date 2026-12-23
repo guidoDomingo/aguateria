@@ -140,6 +140,14 @@ class PagoService
                         $factura->estado = 'parcial';
                     }
                     $factura->save();
+                    if (class_exists(\App\Models\PagoAsignacion::class)) {
+                        \App\Models\PagoAsignacion::create([
+                            'pago_id' => $pagoPrincipal->id,
+                            'factura_id' => $factura->id,
+                            'periodo' => $factura->periodo?->nombre ?? $factura->numero_factura,
+                            'monto' => $montoAAplicar,
+                        ]);
+                    }
                     $facturasAfectadas[] = [
                         'factura_id'      => $factura->id,
                         'numero_factura'  => $factura->numero_factura,
@@ -280,8 +288,22 @@ class PagoService
                 throw new \Exception('El pago ya está anulado');
             }
 
-            // Revertir el pago en la factura
-            if ($pago->factura) {
+            // Revertir todas las facturas asociadas al pago consolidado.
+            $asignaciones = $pago->asignaciones()->get();
+            if ($asignaciones->isNotEmpty()) {
+                foreach ($asignaciones as $asignacion) {
+                    $factura = $asignacion->factura;
+                    if (!$factura) continue;
+                    $factura->saldo_pendiente = min($factura->total, $factura->saldo_pendiente + $asignacion->monto);
+                    if ($factura->saldo_pendiente >= $factura->total) {
+                        $factura->estado = $factura->estaVencida() ? 'vencido' : 'pendiente';
+                        $factura->fecha_pago = null;
+                    } else {
+                        $factura->estado = 'parcial';
+                    }
+                    $factura->save();
+                }
+            } elseif ($pago->factura) {
                 $pago->factura->saldo_pendiente += $pago->monto_pagado;
                 
                 if ($pago->factura->saldo_pendiente >= $pago->factura->total) {
