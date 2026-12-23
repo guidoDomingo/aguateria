@@ -358,16 +358,16 @@ table.pagados td { padding: 0.8mm 1.5mm; }
         <tbody>
             @foreach($facturasCliente as $f)
             @php
-                $esVencida = $f->fecha_vencimiento->isPast() && $f->estado !== 'pagado';
+                // El estado visible se determina por la fecha real de vencimiento.
+                $esVencida = $f->fecha_vencimiento
+                    && $f->fecha_vencimiento->startOfDay()->lt(now()->startOfDay())
+                    && $f->estado !== 'pagado';
                 $periodo = $f->periodo
                     ? Carbon::createFromDate($f->periodo->año, $f->periodo->mes, 1)->locale('es')->isoFormat('MMM YYYY')
                     : '-';
-                $estadoLabel = match($f->estado) {
-                    'vencido'   => 'Vencida',
-                    'pendiente' => 'Pendiente',
-                    'parcial'   => 'Parcial',
-                    default     => ucfirst($f->estado),
-                };
+                $estadoLabel = $f->estado === 'pagado'
+                    ? 'Pagado'
+                    : ($esVencida ? 'Vencida' : ($f->estado === 'parcial' ? 'Parcial' : 'Pendiente'));
             @endphp
             @if(($f->periodosDesglosados ?? collect())->isEmpty())
             <tr class="{{ $esVencida ? 'vencida' : '' }}" style="font-size:10px;">

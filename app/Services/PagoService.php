@@ -68,6 +68,7 @@ class PagoService
                 $montoAsignado = 0;
                 $pagosCreados = [];
                 $facturasAfectadas = [];
+                $pagoPrincipal = null;
 
                 // Generar número base para los recibos
                 $baseRecibo = $this->pagoRepository->siguienteNumeroRecibo();
@@ -108,34 +109,37 @@ class PagoService
                     if ($montoAAplicar <= 0) continue;
 
                     // Número de recibo correlativo
-                    $numeroRecibo = $index === 0 ? $baseRecibo
-                        : 'REC' . str_pad(intval(substr($baseRecibo, 3)) + $index, 8, '0', STR_PAD_LEFT);
-
-                    // Crear el pago
-                    $pago = Pago::create([
+                    if (!$pagoPrincipal) {
+                    $pagoPrincipal = Pago::create([
                         'empresa_id'          => $datos['empresa_id'],
                         'cliente_id'          => $datos['cliente_id'],
                         'factura_id'          => $factura->id,
                         'metodo_pago_id'      => $datos['metodo_pago_id'],
                         'cobrador_id'         => $datos['cobrador_id'] ?: null,
-                        'monto_pagado'        => $montoAAplicar,
+                        'monto_pagado'        => $montoTotal,
                         'mora_exonerada'      => $moraExoneradaFactura,
                         'descuento'           => $descuentoFactura,
                         'porcentaje_descuento'=> $porcentajeDescuento,
                         'fecha_pago'          => $datos['fecha_pago'],
                         'hora_pago'           => now()->format('H:i:s'),
-                        'numero_recibo'       => $numeroRecibo,
+                        'numero_recibo'       => $baseRecibo,
                         'observaciones'       => $datos['observaciones'],
                         'estado'              => 'confirmado',
                         'user_id'             => $userId,
                     ]);
+                    $this->registrarIngresoFinanciero($pagoPrincipal);
+                    $this->generarRecibo($pagoPrincipal);
+                    $pagosCreados[] = $pagoPrincipal;
+                    }
 
-                    $this->registrarIngresoFinanciero($pago);
-
-                    $this->aplicarPagoAFactura($pago, $factura);
-                    $this->generarRecibo($pago);
-
-                    $pagosCreados[]    = $pago;
+                    $factura->saldo_pendiente = max(0, $factura->saldo_pendiente - $montoAAplicar);
+                    if ($factura->saldo_pendiente <= 0) {
+                        $factura->estado = 'pagado';
+                        $factura->fecha_pago = $datos['fecha_pago'];
+                    } elseif ($factura->saldo_pendiente < $factura->total) {
+                        $factura->estado = 'parcial';
+                    }
+                    $factura->save();
                     $facturasAfectadas[] = [
                         'factura_id'      => $factura->id,
                         'numero_factura'  => $factura->numero_factura,
