@@ -31,7 +31,7 @@ class ReciboController extends Controller
 
     private function datosBoletaPago($pagoId): array
     {
-        $pago = Pago::with(['recibo', 'cliente.barrio', 'factura.periodo', 'metodoPago', 'empresa'])->findOrFail($pagoId);
+        $pago = Pago::with(['recibo', 'cliente.barrio', 'factura.periodo', 'asignaciones.factura.periodo', 'metodoPago', 'empresa'])->findOrFail($pagoId);
 
         if ($pago->empresa_id !== auth()->user()->empresa_id) {
             abort(403, 'No tiene permisos para acceder a este pago');
