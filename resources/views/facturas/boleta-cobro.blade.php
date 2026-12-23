@@ -369,7 +369,10 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                     ? 'Pagado'
                     : ($esVencida ? 'Vencida' : ($f->estado === 'parcial' ? 'Parcial' : 'Pendiente'));
             @endphp
-            @if(($f->periodosDesglosados ?? collect())->isEmpty())
+            {{-- Las facturas pendientes se muestran una sola vez con su saldo real.
+                 El desglose acumulado se reserva para facturas consolidadas, para
+                 evitar repetir períodos que ya tienen su propia factura. --}}
+            @if($f->estado !== 'consolidado' || ($f->periodosDesglosados ?? collect())->isEmpty())
             <tr class="{{ $esVencida ? 'vencida' : '' }}" style="font-size:10px;">
                 <td>#{{ $f->numero_factura }}</td>
                 <td>{{ $periodo }}</td>
@@ -378,6 +381,7 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 <td class="r">{{ number_format($f->saldo_pendiente, 0, ',', '.') }}</td>
             </tr>
             @endif
+            @if($f->estado === 'consolidado')
             @foreach(($f->periodosDesglosados ?? collect()) as $detalle)
             <tr style="font-size:10px;color:{{ ($detalle->es_consolidado ?? false) ? '#dc2626' : '#555' }};background:#fafafa;">
                 @php($pagado = $periodosPagados->contains('periodo', $detalle->concepto))
@@ -391,6 +395,7 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 <td class="r">{{ number_format($detalle->monto_pendiente_periodo ?? $detalle->subtotal, 0, ',', '.') }}</td>
             </tr>
             @endforeach
+            @endif
             @endforeach
             <tr class="total-row" style="font-size:14px;font-weight:700;">
                 <td colspan="4" style="text-align:right;font-size:14px;">TOTAL A COBRAR:</td>
