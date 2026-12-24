@@ -324,6 +324,10 @@ class PagoForm extends Component
                 'observaciones'        => $this->observaciones ?: null,
                 'empresa_id'           => Auth::user()->empresa_id,
                 'facturas'             => $this->facturasSeleccionadas,
+                'periodos_detalle'     => $this->modoPago === 'periodos'
+                    ? collect($this->facturasCliente)->flatMap(fn ($f) => $f['desglose'] ?? [])
+                        ->whereIn('concepto', $this->periodosSeleccionados)->values()->all()
+                    : [],
                 'exonerar_mora'        => $this->exonerar_mora,
                 'mora_exonerada_total' => $this->exonerar_mora ? $this->montoMoraTotal : 0,
                 'porcentaje_descuento' => $this->porcentaje_descuento,

@@ -141,12 +141,24 @@ class PagoService
                     }
                     $factura->save();
                     if (class_exists(\App\Models\PagoAsignacion::class)) {
-                        \App\Models\PagoAsignacion::create([
-                            'pago_id' => $pagoPrincipal->id,
-                            'factura_id' => $factura->id,
-                            'periodo' => $factura->periodo?->nombre ?? $factura->numero_factura,
-                            'monto' => $montoAAplicar,
-                        ]);
+                        $detallesPago = $datos['periodos_detalle'] ?? [];
+                        if (!empty($detallesPago)) {
+                            foreach ($detallesPago as $detallePago) {
+                                \App\Models\PagoAsignacion::create([
+                                    'pago_id' => $pagoPrincipal->id,
+                                    'factura_id' => $factura->id,
+                                    'periodo' => $detallePago['concepto'],
+                                    'monto' => $detallePago['monto'],
+                                ]);
+                            }
+                        } else {
+                            \App\Models\PagoAsignacion::create([
+                                'pago_id' => $pagoPrincipal->id,
+                                'factura_id' => $factura->id,
+                                'periodo' => $factura->periodo?->nombre ?? $factura->numero_factura,
+                                'monto' => $montoAAplicar,
+                            ]);
+                        }
                     }
                     $facturasAfectadas[] = [
                         'factura_id'      => $factura->id,
