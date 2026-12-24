@@ -368,11 +368,15 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 $estadoLabel = $f->estado === 'pagado'
                     ? 'Pagado'
                     : ($esVencida ? 'Vencida' : ($f->estado === 'parcial' ? 'Parcial' : 'Pendiente'));
+                // Si esta es la única factura pendiente del cliente, sus detalles
+                // representan períodos acumulados y deben mostrarse.
+                $mostrarDesglose = $f->estado === 'consolidado'
+                    || $facturasCliente->where('id', '!=', $f->id)->isEmpty();
             @endphp
             {{-- Las facturas pendientes se muestran una sola vez con su saldo real.
                  El desglose acumulado se reserva para facturas consolidadas, para
                  evitar repetir períodos que ya tienen su propia factura. --}}
-            @if($f->estado !== 'consolidado' || ($f->periodosDesglosados ?? collect())->isEmpty())
+            @if(!$mostrarDesglose || ($f->periodosDesglosados ?? collect())->isEmpty())
             <tr class="{{ $esVencida ? 'vencida' : '' }}" style="font-size:10px;">
                 <td>#{{ $f->numero_factura }}</td>
                 <td>{{ $periodo }}</td>
@@ -381,7 +385,7 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 <td class="r">{{ number_format($f->saldo_pendiente, 0, ',', '.') }}</td>
             </tr>
             @endif
-            @if($f->estado === 'consolidado')
+            @if($mostrarDesglose)
             @foreach(($f->periodosDesglosados ?? collect()) as $detalle)
             <tr style="font-size:10px;color:{{ ($detalle->es_consolidado ?? false) ? '#dc2626' : '#555' }};background:#fafafa;">
                 @php($pagado = $periodosPagados->contains('periodo', $detalle->concepto))
