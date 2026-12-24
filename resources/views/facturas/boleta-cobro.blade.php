@@ -393,9 +393,10 @@ table.pagados td { padding: 0.8mm 1.5mm; }
                 @php($vencimientoDetalle = $detalle->vencimiento_periodo ?? $f->fecha_vencimiento)
                 <td>#{{ $detalle->boleta_numero ?? $f->numero_factura }}</td>
                 @php($tienePagoParcial = ($detalle->monto_pagado_periodo ?? 0) > 0 && ($detalle->monto_pendiente_periodo ?? 0) > 0)
-                <td style="color:{{ $tienePagoParcial || ($detalle->es_consolidado ?? false) ? '#dc2626' : ($pagado ? '#16803c' : '#555') }}">{{ $periodoDetalle }}</td>
+                @php($detalleVencido = $vencimientoDetalle && $vencimientoDetalle->startOfDay()->lt(now()->startOfDay()) && !$pagado)
+                <td style="color:{{ $tienePagoParcial || ($detalle->es_consolidado ?? false) || $detalleVencido ? '#dc2626' : ($pagado ? '#16803c' : '#555') }}">{{ $periodoDetalle }}</td>
                 <td>{{ $vencimientoDetalle->format('d/m/Y') }}{{ $vencimientoDetalle->isPast() ? ' ⚠' : '' }}</td>
-                <td>{{ $tienePagoParcial ? 'Parcial (Pagado: ' . number_format($detalle->monto_pagado_periodo, 0, ',', '.') . ')' : (($detalle->es_consolidado ?? false) ? 'Consolidada' : ($pagado ? 'Pagado' : 'Pendiente')) }}</td>
+                <td>{{ $tienePagoParcial ? 'Parcial (Pagado: ' . number_format($detalle->monto_pagado_periodo, 0, ',', '.') . ')' : (($detalle->es_consolidado ?? false) ? 'Consolidada' : ($pagado ? 'Pagado' : ($detalleVencido ? 'Vencida' : 'Pendiente'))) }}</td>
                 <td class="r">{{ number_format($detalle->monto_pendiente_periodo ?? $detalle->subtotal, 0, ',', '.') }}</td>
             </tr>
             @endforeach
