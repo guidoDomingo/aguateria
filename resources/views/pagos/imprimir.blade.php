@@ -23,7 +23,18 @@
     })->filter(fn ($item) => $item->monto > 0)->values();
 @endphp
 @if($asignaciones->isNotEmpty())
-@foreach($asignaciones as $asignacion)<tr><td>Pago confirmado</td><td>{{ $asignacion->factura?->numero_factura ?? 'Pago general' }} / {{ preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $asignacion->periodo) }}</td><td>{{ $asignacion->factura?->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td><td>{{ $pago->metodoPago->nombre ?? '—' }}</td><td class="r">{{ number_format($asignacion->monto,0,',','.') }}</td></tr>@endforeach
+@foreach($asignaciones as $asignacion)
+@php
+    $periodoTexto = preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $asignacion->periodo);
+    $meses = ['enero'=>1,'febrero'=>2,'marzo'=>3,'abril'=>4,'mayo'=>5,'junio'=>6,'julio'=>7,'agosto'=>8,'septiembre'=>9,'setiembre'=>9,'octubre'=>10,'noviembre'=>11,'diciembre'=>12];
+    preg_match('/([a-záéíóú]+)\s+(\d{4})/i', $periodoTexto, $periodoPartes);
+    $mesPeriodo = $meses[strtolower($periodoPartes[1] ?? '')] ?? null;
+    $anioPeriodo = (int) ($periodoPartes[2] ?? 0);
+    $diaVencimiento = $asignacion->factura?->fecha_vencimiento?->day ?? 1;
+    $vencimientoPeriodo = $mesPeriodo && $anioPeriodo ? \Carbon\Carbon::create($anioPeriodo, $mesPeriodo, 1)->addMonth()->day(min($diaVencimiento, \Carbon\Carbon::create($anioPeriodo, $mesPeriodo, 1)->addMonth()->daysInMonth)) : $asignacion->factura?->fecha_vencimiento;
+@endphp
+<tr><td>Pago confirmado</td><td>{{ $asignacion->factura?->numero_factura ?? 'Pago general' }} / {{ $periodoTexto }}</td><td>{{ $vencimientoPeriodo?->format('d/m/Y') ?? '—' }}</td><td>{{ $pago->metodoPago->nombre ?? '—' }}</td><td class="r">{{ number_format($asignacion->monto,0,',','.') }}</td></tr>
+@endforeach
 @else
 <tr><td>Pago confirmado</td><td>{{ $pago->factura?->numero_factura ?? 'Pago general' }}{{ $pago->factura?->periodo ? ' / '.$pago->factura->periodo->nombre : '' }}</td><td>{{ $pago->factura?->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td><td>{{ $pago->metodoPago->nombre ?? '—' }}</td><td class="r">{{ number_format($pago->monto_pagado,0,',','.') }}</td></tr>
 @endif
