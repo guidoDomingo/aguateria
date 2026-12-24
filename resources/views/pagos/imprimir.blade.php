@@ -14,7 +14,7 @@
 <div class="subtitulo">Detalle del pago realizado</div><table><thead><tr><th>Concepto</th><th>Factura / período</th><th>Vencimiento</th><th>Método</th><th class="r">Monto (Gs.)</th></tr></thead><tbody>
 @php
     $restanteComprobante = (float) $pago->monto_pagado;
-    $asignaciones = $pago->asignaciones->groupBy('factura_id')->map(function ($items) use (&$restanteComprobante) {
+    $asignaciones = $pago->asignaciones->groupBy(fn ($item) => $item->factura_id . '|' . $item->periodo)->map(function ($items) use (&$restanteComprobante) {
         $monto = min((float) $items->sum('monto'), $restanteComprobante);
         $restanteComprobante -= $monto;
         $primera = $items->first();
