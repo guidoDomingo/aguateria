@@ -23,7 +23,7 @@
     })->filter(fn ($item) => $item->monto > 0)->values();
 @endphp
 @if($asignaciones->isNotEmpty())
-@foreach($asignaciones as $asignacion)<tr><td>Pago confirmado</td><td>{{ $asignacion->factura?->numero_factura ?? 'Pago general' }}{{ $asignacion->factura?->periodo ? ' / '.$asignacion->factura->periodo->nombre : '' }}</td><td>{{ $asignacion->factura?->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td><td>{{ $pago->metodoPago->nombre ?? '—' }}</td><td class="r">{{ number_format($asignacion->monto,0,',','.') }}</td></tr>@endforeach
+@foreach($asignaciones as $asignacion)<tr><td>Pago confirmado</td><td>{{ $asignacion->factura?->numero_factura ?? 'Pago general' }} / {{ preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $asignacion->periodo) }}</td><td>{{ $asignacion->factura?->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td><td>{{ $pago->metodoPago->nombre ?? '—' }}</td><td class="r">{{ number_format($asignacion->monto,0,',','.') }}</td></tr>@endforeach
 @else
 <tr><td>Pago confirmado</td><td>{{ $pago->factura?->numero_factura ?? 'Pago general' }}{{ $pago->factura?->periodo ? ' / '.$pago->factura->periodo->nombre : '' }}</td><td>{{ $pago->factura?->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td><td>{{ $pago->metodoPago->nombre ?? '—' }}</td><td class="r">{{ number_format($pago->monto_pagado,0,',','.') }}</td></tr>
 @endif
