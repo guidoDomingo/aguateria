@@ -12,7 +12,16 @@
 <div class="header"><div class="header-left">@if($logo)<img class="logo" src="{{ $logo }}">@endif<div class="empresa"><b>{{ strtoupper($empresa->nombre ?? '') }}</b><br>{{ strtoupper(($empresa->ciudad ?? '') . ' - ' . ($empresa->pais ?? 'PARAGUAY')) }}<br>Tel: {{ $empresa->telefono ?? '' }}</div></div><div class="right"><div class="titulo">COMPROBANTE DE PAGO</div><small>Fecha: {{ optional($pago->fecha_pago)->format('d/m/Y') }}</small><div class="numero">N° {{ str_pad($numero, 6, '0', STR_PAD_LEFT) }}</div></div></div>
 <div class="cliente"><div><div class="label">Cliente</div><div class="valor">{{ strtoupper($cliente->nombre_completo ?? ($cliente->nombre.' '.$cliente->apellido)) }}</div><div class="label">Dirección</div><div class="valor">{{ $cliente->direccion ?? '—' }}</div></div><div><div class="label">C.I. / R.U.C.</div><div class="valor">{{ $cliente->cedula ?? '—' }}</div><div class="label">Barrio</div><div class="valor">{{ $cliente->barrio->nombre ?? '—' }}</div></div></div>
 <div class="subtitulo">Detalle del pago realizado</div><table><thead><tr><th>Concepto</th><th>Factura / período</th><th>Vencimiento</th><th>Método</th><th class="r">Monto (Gs.)</th></tr></thead><tbody>
-@php $asignaciones = $pago->asignaciones; @endphp
+@php
+    $restanteComprobante = (float) $pago->monto_pagado;
+    $asignaciones = $pago->asignaciones->groupBy('factura_id')->map(function ($items) use (&$restanteComprobante) {
+        $monto = min((float) $items->sum('monto'), $restanteComprobante);
+        $restanteComprobante -= $monto;
+        $primera = $items->first();
+        $primera->monto = $monto;
+        return $primera;
+    })->filter(fn ($item) => $item->monto > 0)->values();
+@endphp
 @if($asignaciones->isNotEmpty())
 @foreach($asignaciones as $asignacion)<tr><td>Pago confirmado</td><td>{{ $asignacion->factura?->numero_factura ?? 'Pago general' }}{{ $asignacion->factura?->periodo ? ' / '.$asignacion->factura->periodo->nombre : '' }}</td><td>{{ $asignacion->factura?->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td><td>{{ $pago->metodoPago->nombre ?? '—' }}</td><td class="r">{{ number_format($asignacion->monto,0,',','.') }}</td></tr>@endforeach
 @else

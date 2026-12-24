@@ -335,21 +335,6 @@ class PagoForm extends Component
             if ($resultado['success']) {
                 $pagoPrincipal = $resultado['pagos_creados'][0] ?? null;
                 if ($pagoPrincipal) {
-                    $detalles = collect($this->facturasCliente)->flatMap(fn ($f) => $f['desglose'] ?? []);
-                    if ($this->modoPago === 'periodos' && $this->periodosSeleccionados) $detalles = $detalles->whereIn('concepto', $this->periodosSeleccionados);
-                    $restanteAsignar = (float) $pagoPrincipal->monto_pagado;
-                    foreach ($detalles as $detalle) {
-                        if ($restanteAsignar <= 0) break;
-                        $montoDetalle = min((float) $detalle['monto'], $restanteAsignar);
-                        if ($montoDetalle <= 0) continue;
-                        PagoAsignacion::create([
-                            'pago_id' => $pagoPrincipal->id,
-                            'factura_id' => $this->facturasSeleccionadas[0]['factura_id'],
-                            'periodo' => $detalle['concepto'],
-                            'monto' => $montoDetalle,
-                        ]);
-                        $restanteAsignar -= $montoDetalle;
-                    }
                 }
                 $cliente = Cliente::find($this->cliente_id);
                 $montoFmt = number_format($this->montoFinal, 0, ',', '.');
