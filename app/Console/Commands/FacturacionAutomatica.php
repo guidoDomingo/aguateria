@@ -63,11 +63,13 @@ class FacturacionAutomatica extends Command
             $this->warn('MODO SIMULACIÓN - No se procesarán las transacciones');
         }
         
-        // Determinar período a procesar
+        // La facturación se ejecuta durante el mes de vencimiento, por lo que
+        // sin un período explícito siempre debe generar el mes anterior.
+        // Ejemplo: ejecución en diciembre => período noviembre, vence en diciembre.
         if ($mes) {
             $fechaProceso = Carbon::createFromFormat('Y-m', $mes);
         } else {
-            $fechaProceso = now();
+            $fechaProceso = now()->subMonth();
         }
         
         $año = $fechaProceso->year;
