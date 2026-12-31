@@ -287,7 +287,7 @@
                                             Total deuda pendiente:
                                         </td>
                                         <td class="px-4 py-3 text-right">
-                                            @php $totalPendiente = collect($facturasCliente)->sum('pendiente'); @endphp
+                                            @php $totalPendiente = $deudaTotal ?? collect($facturasCliente)->sum('pendiente'); @endphp
                                             <span class="text-base font-bold text-red-700">
                                                 {{ number_format($totalPendiente, 0, ',', '.') }} Gs.
                                             </span>

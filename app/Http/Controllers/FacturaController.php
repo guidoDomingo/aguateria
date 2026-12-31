@@ -145,7 +145,12 @@ class FacturaController extends Controller
             $facturaPendiente->periodosDesglosados = $this->desglosarPeriodos($facturaPendiente, $factura->empresa_id, $factura->cliente_id);
         }
 
-        $totalDeuda = $facturasCliente->sum('saldo_pendiente');
+        $saldoConsolidado = Factura::where('empresa_id', $factura->empresa_id)
+            ->where('cliente_id', $cliente->id)
+            ->where('estado', 'consolidado')
+            ->where('saldo_pendiente', '>', 0)
+            ->sum('saldo_pendiente');
+        $totalDeuda = $facturasCliente->sum('saldo_pendiente') + $saldoConsolidado;
         $periodosPagados = $this->periodosPagados($factura->empresa_id, $cliente->id);
 
         $autoImprimir = $esImpresion;
@@ -193,6 +198,14 @@ class FacturaController extends Controller
                 continue;
             }
             foreach ($factura->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']) as $detalle) {
+                // La factura actual puede conservar servicios de períodos
+                // anteriores; esos detalles no representan deuda adicional.
+                if ($factura->id === $actual->id
+                    && stripos($detalle->concepto, 'Servicio de agua -') === 0
+                    && $actual->periodo
+                    && stripos($detalle->concepto, $actual->periodo->nombre) === false) {
+                    continue;
+                }
                 // Un mismo período puede existir como detalle de la factura actual
                 // y también dentro de una factura consolidada. Mostrarlo una sola vez.
                 $clavePeriodo = strtolower(trim(preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto)));

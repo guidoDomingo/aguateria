@@ -26,6 +26,7 @@ class PagoForm extends Component
 
     // Control de facturas
     public $facturasCliente = [];
+    public $deudaTotal = 0;
     public $facturasSeleccionadas = [];
     public array $periodosSeleccionados = [];
     public string $modoPago = 'total';
@@ -225,6 +226,9 @@ class PagoForm extends Component
                 'desglose'     => $desglose,
             ];
         })->toArray();
+
+        $this->deudaTotal = (float) collect($this->facturasCliente)->sum('pendiente')
+            + (float) $facturasConsolidadas->where('saldo_pendiente', '>', 0)->sum('saldo_pendiente');
 
         $this->actualizarMontos();
     }
