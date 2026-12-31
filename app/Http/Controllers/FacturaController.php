@@ -187,6 +187,11 @@ class FacturaController extends Controller
             })->get();
         $resultado = collect();
         foreach ($facturas as $factura) {
+            // Una factura consolidada sin saldo ya fue cancelada. Sus detalles
+            // históricos no deben volver a mostrarse como deuda pendiente.
+            if ($factura->estado === 'consolidado' && (float) $factura->saldo_pendiente <= 0) {
+                continue;
+            }
             foreach ($factura->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']) as $detalle) {
                 // Un mismo período puede existir como detalle de la factura actual
                 // y también dentro de una factura consolidada. Mostrarlo una sola vez.
