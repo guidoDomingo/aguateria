@@ -186,8 +186,14 @@ class FacturaController extends Controller
             ->first();
 
         $facturas = Factura::with('detalles')
-            ->whereKey($actual->id)
-            ->get();
+            ->where('empresa_id', $empresaId)
+            ->where('cliente_id', $clienteId)
+            ->where(function ($q) use ($actual, $ultimaPendiente) {
+                $q->whereKey($actual->id);
+                if ($ultimaPendiente && $ultimaPendiente->id === $actual->id) {
+                    $q->orWhere('estado', 'consolidado');
+                }
+            })->get();
         $resultado = collect();
         foreach ($facturas as $factura) {
             // Una factura consolidada sin saldo ya fue cancelada. Sus detalles
