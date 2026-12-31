@@ -191,7 +191,11 @@ class PagoForm extends Component
             // La fuente de verdad es el saldo de la factura. Distribuimos lo
             // efectivamente pagado desde el período más antiguo, aunque existan
             // asignaciones históricas incorrectas.
-            $restantePagado = max(0, (float) $factura->total - (float) $factura->saldo_pendiente);
+            // El pago puede pertenecer a una factura consolidada anterior.
+            // Distribuir lo pagado desde el período más antiguo, igual que en
+            // la boleta de cobro.
+            $restantePagado = (float) $facturasConsolidadas
+                ->sum(fn ($anterior) => max(0, (float) $anterior->total - (float) $anterior->saldo_pendiente));
             $desglose = $desglose->map(function ($detalle) use (&$restantePagado) {
                 $pagado = min((float) $detalle['monto'], $restantePagado);
                 $restantePagado -= $pagado;
