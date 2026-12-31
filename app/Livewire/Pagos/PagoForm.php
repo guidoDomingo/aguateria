@@ -227,8 +227,14 @@ class PagoForm extends Component
             ];
         })->toArray();
 
-        // La factura pendiente ya incluye los períodos consolidados anteriores.
-        $this->deudaTotal = (float) collect($this->facturasCliente)->sum('pendiente');
+        $facturaActual = $facturas->first();
+        $incluyeAcumulados = $facturaActual?->detalles
+            ->contains(fn ($detalle) => $detalle->tipo === 'saldo_pendiente'
+                || stripos($detalle->concepto, 'Deuda acumulada') === 0);
+        $saldoConsolidado = $incluyeAcumulados ? 0 : (float) $facturasConsolidadas
+            ->where('saldo_pendiente', '>', 0)
+            ->sum('saldo_pendiente');
+        $this->deudaTotal = (float) collect($this->facturasCliente)->sum('pendiente') + $saldoConsolidado;
 
         $this->actualizarMontos();
     }

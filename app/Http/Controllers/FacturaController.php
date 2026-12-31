@@ -145,9 +145,16 @@ class FacturaController extends Controller
             $facturaPendiente->periodosDesglosados = $this->desglosarPeriodos($facturaPendiente, $factura->empresa_id, $factura->cliente_id);
         }
 
-        // La factura pendiente actual ya contiene la deuda acumulada de los
-        // períodos anteriores. No sumar nuevamente las facturas consolidadas.
-        $totalDeuda = $facturasCliente->sum('saldo_pendiente');
+        $facturaActual = $facturasCliente->first();
+        $incluyeAcumulados = $facturaActual?->detalles
+            ->contains(fn ($detalle) => $detalle->tipo === 'saldo_pendiente'
+                || stripos($detalle->concepto, 'Deuda acumulada') === 0);
+        $saldoConsolidado = $incluyeAcumulados ? 0 : Factura::where('empresa_id', $factura->empresa_id)
+            ->where('cliente_id', $cliente->id)
+            ->where('estado', 'consolidado')
+            ->where('saldo_pendiente', '>', 0)
+            ->sum('saldo_pendiente');
+        $totalDeuda = $facturasCliente->sum('saldo_pendiente') + $saldoConsolidado;
         $periodosPagados = $this->periodosPagados($factura->empresa_id, $cliente->id);
 
         $autoImprimir = $esImpresion;
