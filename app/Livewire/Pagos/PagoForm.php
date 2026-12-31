@@ -227,8 +227,8 @@ class PagoForm extends Component
             ];
         })->toArray();
 
-        $this->deudaTotal = (float) collect($this->facturasCliente)->sum('pendiente')
-            + (float) $facturasConsolidadas->where('saldo_pendiente', '>', 0)->sum('saldo_pendiente');
+        // La factura pendiente ya incluye los períodos consolidados anteriores.
+        $this->deudaTotal = (float) collect($this->facturasCliente)->sum('pendiente');
 
         $this->actualizarMontos();
     }
