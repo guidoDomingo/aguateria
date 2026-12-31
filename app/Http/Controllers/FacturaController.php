@@ -225,32 +225,16 @@ class FacturaController extends Controller
             return ((int) ($match[2] ?? 0) * 100) + ($meses[strtolower($match[1] ?? '')] ?? 0);
         })->values();
 
-        // Los pagos asignados a períodos consolidados deben descontarse del
-        // detalle visible. La factura actual puede conservar el detalle bruto
-        // (por ejemplo agosto 60.000), aunque ya se hayan pagado 50.000.
-        $pagosPorPeriodo = collect();
-        if (Schema::hasTable('pago_asignaciones')) {
-            $pagosPorPeriodo = \App\Models\PagoAsignacion::whereHas('pago', fn ($q) => $q
-                ->where('empresa_id', $empresaId)
-                ->where('cliente_id', $clienteId)
-                ->where('estado', 'confirmado'))
-                ->get()
-                ->groupBy(fn ($asignacion) => strtolower(trim(preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $asignacion->periodo))))
-                ->map(fn ($items) => (float) $items->sum('monto'));
-        }
-
-        $restantePagado = max(0, (float) $actual->total - (float) $actual->saldo_pendiente);
+        // El pago puede estar asociado a una factura consolidada anterior.
+        // Distribuir lo pagado sobre sus períodos, desde el más antiguo.
+        $restantePagado = (float) $facturas
+            ->where('estado', 'consolidado')
+            ->sum(fn ($factura) => max(0, (float) $factura->total - (float) $factura->saldo_pendiente));
         return $resultado->map(function ($detalle) use (&$restantePagado) {
             $detalle->monto_original = (float) ($detalle->subtotal ?? 0);
             $detalle->monto_pagado_periodo = min($detalle->monto_original, $restantePagado);
             $restantePagado -= $detalle->monto_pagado_periodo;
             $detalle->monto_pendiente_periodo = max(0, $detalle->monto_original - $detalle->monto_pagado_periodo);
-            return $detalle;
-        })->map(function ($detalle) use ($pagosPorPeriodo) {
-            $clave = strtolower(trim(preg_replace('/^(Servicio de agua|Deuda acumulada)\s*-\s*/i', '', $detalle->concepto)));
-            $pagado = min($detalle->monto_original, (float) ($pagosPorPeriodo[$clave] ?? 0));
-            $detalle->monto_pagado_periodo = $pagado;
-            $detalle->monto_pendiente_periodo = max(0, $detalle->monto_original - $pagado);
             return $detalle;
         })->filter(fn ($detalle) => $detalle->monto_pendiente_periodo > 0)->values();
     }
