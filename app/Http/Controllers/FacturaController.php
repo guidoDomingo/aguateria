@@ -186,21 +186,12 @@ class FacturaController extends Controller
             ->first();
 
         $facturas = Factura::with('detalles')
-            ->where('empresa_id', $empresaId)
-            ->where('cliente_id', $clienteId)
-            ->where(function ($q) use ($actual, $ultimaPendiente) {
-                $q->whereKey($actual->id);
-                if ($ultimaPendiente && $ultimaPendiente->id === $actual->id) {
-                    $q->orWhere('estado', 'consolidado');
-                }
-            })->get();
+            ->whereKey($actual->id)
+            ->get();
         $resultado = collect();
         foreach ($facturas as $factura) {
             // Una factura consolidada sin saldo ya fue cancelada. Sus detalles
             // históricos no deben volver a mostrarse como deuda pendiente.
-            if ($factura->estado === 'consolidado' && (float) $factura->saldo_pendiente <= 0) {
-                continue;
-            }
             foreach ($factura->detalles->whereIn('tipo', ['servicio', 'mora', 'mora_pendiente']) as $detalle) {
                 // La factura actual puede conservar servicios de períodos
                 // anteriores; esos detalles no representan deuda adicional.
